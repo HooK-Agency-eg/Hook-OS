@@ -1,0 +1,99 @@
+#!/bin/sh
+set -e
+
+echo "== Hook OS: branding =="
+
+# --- هوية النظام ---
+cat > /etc/os-release <<'OSR'
+PRETTY_NAME="Hook OS 1.0"
+NAME="Hook OS"
+VERSION_ID="1.0"
+VERSION="1.0 (trixie)"
+ID=hook-os
+ID_LIKE=debian
+HOME_URL="https://hook-agency-eg.github.io/-/"
+SUPPORT_URL="https://hook-agency-eg.github.io/-/contact/"
+BUG_REPORT_URL="https://hook-agency-eg.github.io/-/contact/"
+OSR
+echo "Hook OS 1.0 \\n \\l" > /etc/issue
+
+# --- شاشة الإقلاع ---
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme hook || true
+fi
+
+# --- لوحة المفاتيح: عربي + إنجليزي ---
+mkdir -p /etc/X11/xorg.conf.d
+cat > /etc/X11/xorg.conf.d/20-hook-keyboard.conf <<'KBD'
+Section "InputClass"
+    Identifier "hook keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "eg,us"
+    Option "XkbOptions" "grp:alt_shift_toggle"
+EndSection
+KBD
+
+# --- اللغة ---
+sed -i 's/^# *ar_EG.UTF-8 UTF-8/ar_EG.UTF-8 UTF-8/' /etc/locale.gen || true
+grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
+grep -q '^en_US.UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+locale-gen || true
+echo 'LANG=ar_EG.UTF-8' > /etc/default/locale
+
+# --- مدير الدخول ---
+echo "/usr/sbin/lightdm" > /etc/X11/default-display-manager
+systemctl enable lightdm >/dev/null 2>&1 || true
+
+# --- zram: سواب مضغوط في الرام بدل الديسك ---
+cat > /etc/default/zramswap <<'ZRAM'
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+ZRAM
+
+# --- تحديثات أمنية تلقائية ---
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'UPG'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+UPG
+
+# --- سجل محدود الحجم ---
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/50-hook.conf <<'JRN'
+[Journal]
+SystemMaxUse=50M
+RuntimeMaxUse=20M
+JRN
+
+# --- جدار حماية ---
+ufw --force enable >/dev/null 2>&1 || true
+
+# --- إطفاء كل حاجة مش محتاجينها ---
+# ملاحظة: cups سايبينه شغال - مطلوب لطباعة البوليصة والفاتورة
+for svc in bluetooth cups-browsed avahi-daemon ModemManager speech-dispatcher rsyslog; do
+    systemctl disable "$svc" >/dev/null 2>&1 || true
+    systemctl mask "$svc" >/dev/null 2>&1 || true
+done
+# نسيبلنا tty1 بس
+for n in 2 3 4 5 6; do
+    systemctl mask "getty@tty$n.service" >/dev/null 2>&1 || true
+done
+
+# --- الطباعة + النسخ الاحتياطي + الإشعارات ---
+systemctl enable cups.socket >/dev/null 2>&1 || true
+systemctl enable cups.service >/dev/null 2>&1 || true
+systemctl enable hook-snapshot.timer >/dev/null 2>&1 || true
+systemctl enable hook-backup.timer >/dev/null 2>&1 || true
+systemctl enable --now pipewire.socket >/dev/null 2>&1 || true
+
+# --- تشغيل تقرير الإقلاع ---
+systemctl enable hook-boot-report.service >/dev/null 2>&1 || true
+
+# --- أيقونة النظام ---
+if [ -f /usr/share/hook-os/logo.png ]; then
+    mkdir -p /usr/share/icons/hicolor/256x256/apps
+    cp /usr/share/hook-os/logo.png /usr/share/icons/hicolor/256x256/apps/hook-os.png
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+echo "== Hook OS: branding done =="

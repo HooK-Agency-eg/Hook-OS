@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+echo "== Hook OS: تصفية =="
+
+# باكدجات مش محتاجينها (لو اتثبتت كتبعية)
+apt-get -y --purge autoremove >/dev/null 2>&1 || true
+for p in bluetooth bluez bluez-firmware cups-browsed avahi-daemon \
+         ModemManager speech-dispatcher orca rsyslog gnome-software flatpak snapd \
+         libreoffice-core libreoffice-common thunderbird vlc gimp gcc g++ make dpkg-dev git; do
+    dpkg -l "$p" >/dev/null 2>&1 && apt-get -y --purge remove "$p" >/dev/null 2>&1 || true
+done
+
+# توثيق وصفحات man (بيتشالوا بعد التثبيت لأن includes بتتحط بعد الباكدجات)
+rm -rf /usr/share/doc/* 2>/dev/null || true
+mkdir -p /usr/share/doc
+rm -rf /usr/share/man/* /usr/share/info/* 2>/dev/null || true
+
+# ترجمات غير العربي والإنجليزي
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d \
+     ! -name 'ar*' ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true
+rm -rf /usr/share/help /usr/share/gnome/help 2>/dev/null || true
+
+# كاشات وملفات مؤقتة
+apt-get clean
+rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /tmp/* /var/tmp/* 2>/dev/null || true
+rm -f /var/lib/dbus/machine-id /etc/machine-id 2>/dev/null || true
+touch /etc/machine-id
+find /var/log -type f -exec truncate -s 0 {} + 2>/dev/null || true
+
+echo "== Hook OS: تم =="

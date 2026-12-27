@@ -1,0 +1,11 @@
+[Unit]
+Description=Hook OS boot report
+After=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hook-boot-report
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target

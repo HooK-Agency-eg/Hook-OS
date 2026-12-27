@@ -1,0 +1,6 @@
+[Unit]
+Description=Hook OS data backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hook-backup

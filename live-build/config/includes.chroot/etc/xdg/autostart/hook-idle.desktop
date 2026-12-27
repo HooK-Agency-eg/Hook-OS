@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hook OS - قفل الشاشة
+Exec=/usr/local/bin/hook-idle
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=LXQt;

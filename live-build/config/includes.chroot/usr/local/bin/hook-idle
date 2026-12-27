@@ -1,0 +1,6 @@
+#!/bin/sh
+# قفل الشاشة بعد ١٠ دقايق خمول
+xset s 600 600
+if command -v light-locker >/dev/null 2>&1; then
+    light-locker --late-locking --lock-on-suspend &
+fi

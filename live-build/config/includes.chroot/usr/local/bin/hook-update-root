@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
+if [ -x /opt/hook/update.sh ]; then /opt/hook/update.sh; fi

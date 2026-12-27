@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=نسخة احتياطية الآن
+Comment=نسخ بيانات البرنامج على فلاشة أو محليًا
+Exec=pkexec /usr/local/bin/hook-backup
+Icon=drive-harddisk
+Terminal=false
+Categories=System;

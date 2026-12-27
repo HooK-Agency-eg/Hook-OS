@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hook OS - فتح نظام إدارة الموقع
+# لو البرنامج المخصص موجود بيشتغل، غير كده بيفتح لوحة تحكم الموقع في المتصفح.
+BIN=/opt/hook/hook-admin
+if [ -x "$BIN" ]; then
+    exec "$BIN" "$@"
+fi
+exec firefox-esr --new-window "${HOOK_ADMIN_URL:-https://hook-agency-eg.github.io/-/}" 

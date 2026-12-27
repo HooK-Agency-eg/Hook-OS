@@ -1,0 +1,32 @@
+#!/bin/sh
+# Hook OS - snapshot للنظام (rsync hardlinks). --quick بياخد المهم بس (قبل التحديثات)
+set -e
+DEST=/var/backups/hook/snapshots
+KEEP=3
+QUICK=0
+[ "$1" = "--quick" ] && QUICK=1
+mkdir -p "$DEST"
+
+if [ "$QUICK" = "1" ]; then
+    STAMP="pre-update-$(date +%Y%m%d-%H%M)"
+    mkdir -p "$DEST/$STAMP"
+    for d in /etc /opt/hook /var/lib/hook /usr/local/bin; do
+        [ -d "$d" ] || continue
+        rsync -aHAX --numeric-ids "$d" "$DEST/$STAMP/$(dirname $d)/" 2>/dev/null || true
+    done
+else
+    STAMP=$(date +%Y%m%d-%H%M)
+    LINK=""
+    [ -d "$DEST/current" ] && LINK="--link-dest=$DEST/current"
+    rsync -aHAX --delete --numeric-ids $LINK \
+      --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/tmp --exclude=/run \
+      --exclude=/var/backups --exclude=/media --exclude=/mnt --exclude=/lost+found \
+      / "$DEST/$STAMP/" 2>/dev/null || true
+    rm -f "$DEST/current"
+    ln -sfn "$DEST/$STAMP" "$DEST/current"
+fi
+
+# نحتفظ بآخر KEEP نسخ كاملة
+ls -1dt "$DEST"/20* 2>/dev/null | tail -n +$((KEEP+1)) | xargs -r rm -rf
+# نسخ ما قبل التحديث: آخر ٥
+ls -1dt "$DEST"/pre-update-* 2>/dev/null | tail -n +6 | xargs -r rm -rf

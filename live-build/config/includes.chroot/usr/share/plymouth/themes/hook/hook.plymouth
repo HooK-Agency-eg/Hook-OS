@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Hook OS
+Description=Hook OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/hook
+ScriptFile=/usr/share/plymouth/themes/hook/hook.script

@@ -1,0 +1,94 @@
+# ===== Hook OS - الحد الأدنى اللي محتاجينه بس =====
+# نواة ونظام
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd
+systemd-sysv
+systemd-timesyncd
+dbus
+sudo
+ca-certificates
+nano
+locales
+console-setup
+keyboard-configuration
+
+# فيرم وير (من غيرها الواي فاي والكرت ممكن ما يشتغلوش)
+firmware-linux-free
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-misc-nonfree
+
+# شبكة
+network-manager
+wpasupplicant
+rfkill
+iproute2
+curl
+
+# شاشة
+xserver-xorg
+xserver-xorg-video-intel
+xserver-xorg-video-amdgpu
+xserver-xorg-input-libinput
+xinit
+
+# سطح المكتب (مكونات مختارة، مش الحزمة الكاملة)
+lxqt-session
+lxqt-panel
+lxqt-runner
+lxqt-qtplugin
+lxqt-config
+lxqt-policykit
+pcmanfm-qt
+qterminal
+openbox
+lightdm
+lightdm-gtk-greeter
+
+# عربي
+fonts-noto-core
+fonts-noto-naskh-arabic
+fonts-liberation2
+
+# متصفح + أدوات صغيرة
+firefox-esr
+qpdfview
+featherpad
+scrot
+unzip
+xz-utils
+rsync
+
+# صيانة وأمان
+unattended-upgrades
+zram-tools
+ufw
+gnome-keyring
+libsecret-1-0
+
+# ===== إضافات طلبها صاحب المشروع (٢٦ ديسمبر) =====
+# صوت خفيف + فيديوهات الموقع
+pipewire
+pipewire-pulse
+wireplumber
+alsa-utils
+# إشعارات سطح المكتب
+lxqt-notificationd
+libnotify-bin
+# طباعة البوليصة والفاتورة
+cups
+cups-client
+cups-filters
+# قفل الشاشة بعد خمول
+light-locker
+# تحديث من غير طرفية
+pkexec
+polkitd
+lxqt-sudo
+# قاعدة البرنامج + نسخ احتياطي
+sqlite3

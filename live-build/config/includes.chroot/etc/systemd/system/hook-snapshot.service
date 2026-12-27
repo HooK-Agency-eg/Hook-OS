@@ -1,0 +1,6 @@
+[Unit]
+Description=Hook OS system snapshot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hook-snapshot

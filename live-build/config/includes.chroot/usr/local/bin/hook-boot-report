@@ -1,0 +1,13 @@
+#!/bin/sh
+# تقرير بسيط بعد الإقلاع: بيتكتب في السجل، وبيتبعت على السيريال لو موجود (للاختبار الآلي)
+OUT=/run/hook-boot-report.txt
+{
+  echo "HOOK-OS-REPORT"
+  echo "kernel: $(uname -r)"
+  echo "packages: $(dpkg-query -W -f='.\n' | wc -l)"
+  echo "mem_total_mb: $(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)"
+  echo "mem_used_mb: $(free -m | awk '/^Mem:/{print $3}')"
+  echo "boot_seconds: $(cut -d. -f1 /proc/uptime)"
+} > $OUT
+if [ -c /dev/ttyS0 ]; then cat $OUT > /dev/ttyS0; fi
+exit 0

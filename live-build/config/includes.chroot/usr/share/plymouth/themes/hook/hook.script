@@ -1,0 +1,26 @@
+# Hook OS boot splash: logo + 3 dots (بدون حلقات ولا مصفوفات)
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+bg = Image.New("bg.png");
+bg_sprite = Sprite(bg);
+bg_sprite.SetX(0);
+bg_sprite.SetY(0);
+bg_sprite.SetZ(-10);
+
+logo = Image.New("logo.png");
+logo_sprite = Sprite(logo);
+logo_sprite.SetX((screen_w - logo.GetWidth()) / 2);
+logo_sprite.SetY((screen_h - logo.GetHeight()) / 2 - 20);
+
+dot1 = Sprite(Image.New("dot.png"));
+dot1.SetX((screen_w - 60) / 2);
+dot1.SetY((screen_h + logo.GetHeight()) / 2 + 10);
+
+dot2 = Sprite(Image.New("dot.png"));
+dot2.SetX((screen_w - 60) / 2 + 26);
+dot2.SetY((screen_h + logo.GetHeight()) / 2 + 10);
+
+dot3 = Sprite(Image.New("dot.png"));
+dot3.SetX((screen_w - 60) / 2 + 52);
+dot3.SetY((screen_h + logo.GetHeight()) / 2 + 10);

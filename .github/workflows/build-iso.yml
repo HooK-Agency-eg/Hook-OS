@@ -1,0 +1,129 @@
+name: Build Hook OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build debootstrap xorriso squashfs-tools dosfstools mtools \
+            isolinux syslinux-common syslinux-efi grub-pc-bin grub-efi-amd64-bin \
+            gdisk qemu-system-x86 socat imagemagick fdisk rsync
+
+      - name: Drop in the admin app (if present)
+        run: |
+          if [ -f app/hook-admin ]; then
+            sudo install -m 0755 app/hook-admin live-build/config/includes.chroot/opt/hook/hook-admin
+            echo "app included"; else echo "no app binary - desktop icon opens the web panel"; fi
+
+      - name: Build ISO
+        run: |
+          cd live-build
+          ./auto/config
+          sudo ./auto/build
+          ls -la *.iso
+
+      - name: ISO facts + package count
+        id: facts
+        run: |
+          ISO=$(ls live-build/*.iso | head -1)
+          cp "$ISO" hook-os.iso
+          SIZE=$(du -h hook-os.iso | cut -f1)
+          BYTES=$(stat -c%s hook-os.iso)
+          SHA=$(sha256sum hook-os.iso | cut -d' ' -f1)
+          sudo unsquashfs -q -d /tmp/rootfs live-build/binary/live/filesystem.squashfs >/dev/null
+          PKGS=$(sudo chroot /tmp/rootfs dpkg-query -W -f='.\n' | wc -l)
+          echo "size=$SIZE" >> $GITHUB_OUTPUT
+          echo "bytes=$BYTES" >> $GITHUB_OUTPUT
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+          echo "pkgs=$PKGS" >> $GITHUB_OUTPUT
+          echo "ISO $SIZE / $BYTES bytes / $PKGS packages / $SHA"
+
+      - name: Boot test in QEMU
+        id: boot
+        continue-on-error: true
+        run: |
+          set -x
+          rm -f /tmp/serial.log /tmp/shot*.ppm
+          qemu-system-x86_64 -m 2048 -smp 2 -machine q35 -accel tcg -cpu max \
+            -drive file=hook-os.iso,media=cdrom,readonly=on -boot d \
+            -display none -vga std -no-reboot \
+            -monitor unix:/tmp/qmon,server,nowait \
+            -serial file:/tmp/serial.log -daemonize
+          # GRUB menu: صوّرها، بعدين اختار "Try Hook OS" (تحت مرة + Enter)
+          for i in $(seq 1 12); do sleep 10; [ -S /tmp/qmon ] && break; done
+          sleep 45
+          echo "screendump /tmp/shot-menu.ppm" | socat - UNIX-CONNECT:/tmp/qmon || true
+          sleep 2
+          echo "sendkey down" | socat - UNIX-CONNECT:/tmp/qmon || true
+          sleep 2
+          echo "sendkey ret" | socat - UNIX-CONNECT:/tmp/qmon || true
+          # استنى النسخة تقلع وتكتب التقرير
+          for i in $(seq 1 30); do
+            sleep 20
+            if grep -q HOOK-OS-REPORT /tmp/serial.log 2>/dev/null; then echo "report seen"; break; fi
+          done
+          sleep 30
+          echo "screendump /tmp/shot.ppm" | socat - UNIX-CONNECT:/tmp/qmon || true
+          sleep 3
+          for f in menu shot; do
+            if [ -f /tmp/shot-$f.ppm ]; then
+              convert /tmp/shot-$f.ppm screenshot-$f.png 2>/dev/null || magick /tmp/shot-$f.ppm screenshot-$f.png || true
+            fi
+          done
+          pkill -f qemu-system || true
+          cat /tmp/serial.log || true
+
+      - name: Write report
+        run: |
+          {
+            echo "# Hook OS - تقرير البناء"
+            echo
+            echo "- حجم الأيزو: ${{ steps.facts.outputs.size }}"
+            echo "- البصمة sha256: \`${{ steps.facts.outputs.sha }}\`"
+            echo "- عدد الباكدجات: ${{ steps.facts.outputs.pkgs }}"
+            echo
+            echo "## قياس من داخل النسخة (QEMU)"
+            echo '```'
+            grep -A10 HOOK-OS-REPORT /tmp/serial.log 2>/dev/null || echo "مفيش تقرير من النسخة (شوف serial.log)"
+            echo '```'
+            echo
+            echo "## ملفات"
+            echo "- screenshot-menu.png - قائمة الإقلاع"
+            echo "- screenshot-shot.png - سطح المكتب بعد الإقلاع"
+            echo "- serial.log - سجل الإقلاع كامل"
+          } > report.md
+          cat report.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hook-os-test
+          path: |
+            screenshot-menu.png
+            screenshot-shot.png
+            report.md
+            /tmp/serial.log
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="hook-os-build-${{ github.run_number }}"
+          gh release create "$TAG" hook-os.iso report.md \
+            --title "Hook OS build ${{ github.run_number }}" \
+            --notes-file report.md || \
+          gh release upload "$TAG" hook-os.iso report.md --clobber

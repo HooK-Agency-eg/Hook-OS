@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hook OS - إعداد أول مرة
+Exec=/usr/local/bin/hook-first-run
+Icon=dialog-password
+X-GNOME-Autostart-enabled=true

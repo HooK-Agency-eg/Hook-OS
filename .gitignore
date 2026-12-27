@@ -1,0 +1,11 @@
+live-build/*.iso
+live-build/binary/
+live-build/chroot/
+live-build/bootstrap/
+live-build/cache/
+live-build/build.log
+live-build/config/binary
+live-build/config/bootstrap
+live-build/config/chroot
+live-build/config/common
+live-build/config/source

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Hook OS - نسخة احتياطية يومية لبيانات البرنامج: فلاشة لو موجودة، وإلا محليًا
+set -e
+STAMP=$(date +%Y-%m-%d)
+SRC="/var/lib/hook /etc/hook-os /home/hook/.config/hook-os"
+USB=$(lsblk -rno MOUNTPOINT,TRAN 2>/dev/null | awk '$2=="usb" && $1!="" {print $1; exit}')
+if [ -n "$USB" ]; then
+    DEST="$USB/hook-backup"
+else
+    DEST="/var/backups/hook/data"
+fi
+mkdir -p "$DEST"
+TAR="$DEST/hook-data-$STAMP.tar.gz"
+tar czf "$TAR" $SRC 2>/dev/null || true
+# نحتفظ بآخر ١٤
+ls -1t "$DEST"/hook-data-*.tar.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
+command -v notify-send >/dev/null 2>&1 && notify-send -i drive-harddisk "Hook OS" "النسخة الاحتياطية اتحفظت: $DEST"
+echo "$TAR"
