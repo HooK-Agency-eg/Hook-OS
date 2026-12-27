@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 120
     container:
       image: debian:trixie
+      # live-build needs CAP_SYS_ADMIN to mount /proc, /dev/pts, etc. inside the chroot.
+      # An unprivileged Actions container cannot mount and fails with "permission denied".
+      options: --privileged
     steps:
       - name: Install Debian 13 build tools
         run: |
