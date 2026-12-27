@@ -2,11 +2,12 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# lb build 2>&1 | tee build.log  — من غير pipefail الفشل بيتخفي ورا tee.
+# "noauto" is required here: plain "lb build" would run this auto/build script again.
+# POSIX sh has no pipefail, so capture lb's exit status through a file instead of the pipeline.
 status_file=".lb-build.status"
 rm -f "$status_file"
 set +e
-{ lb build 2>&1; echo "$?" > "$status_file"; } | tee build.log
+{ lb build noauto 2>&1; echo "$?" > "$status_file"; } | tee build.log
 status=$(cat "$status_file" 2>/dev/null || echo 1)
 rm -f "$status_file"
 exit "$status"

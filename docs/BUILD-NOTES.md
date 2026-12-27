@@ -41,7 +41,8 @@
 
 ## CI (`.github/workflows/build-iso.yml`)
 - **أهم إصلاح**: الشغل كله بقى في حاوية `debian:trixie`؛ لأن `ubuntu-latest` عندها `live-build` قديم (`3.0~a57`) مش فاهم خيارات trixie (`--debian-installer live`, `--bootappend-install`, `--apt-recommends`, `--firmware-chroot`). أدوات البناء كلها من trixie (أسماء الباكدجات اتطابقت مع الفهرس).
-- `auto/build` بقى يرجّع كود خروج `lb build` الحقيقي (بدل ما `tee` يخفي الفشل).
+- `auto/build` بينادي `lb build noauto` (من غير `noauto` كان `lb build` يعيد تشغيل `auto/build` نفسه لا نهائيًا) وبيرجّع كود خروجه الحقيقي (بدل ما `tee` يخفي الفشل).
+- **أول تشغيل CI (Run #1)**: فشل في خطوة `Build ISO` بسبب الاستدعاء الذاتي ده بالظبط (`Argument list too long`, exit code 126)؛ اتصلّح في الكوميت اللي بعده واتعاد التشغيل.
 - **السكرين شوتس**: الوركفلو القديم كان بيصوّر سطح المكتب في `/tmp/shot.ppm` لكن بيحوّل `/tmp/shot-shot.ppm` (اسم غلط)، وكان بيرفع مسارات مطلقة زي `/tmp/serial.log` بره مساحة الشغل فمفيش لوج ولا صورة كانوا بيوصلوا للـArtifact. دلوقتي كل الملفات المؤقتة في `$Q` وبتتنقل لمساحة الشغل قبل الرفع: `screenshot-menu.png`, `screenshot-desktop.png`, `serial.log`.
 - **فشل اختبار الإقلاع بقى يفشّل البناء** (اتشال `continue-on-error`/النجاح الصوري): لو `HOOK-OS-REPORT` مش موجود في السيريال، الخطوة بتفشل.
 - **`Write report` و`upload-artifact` بقوا `if: always()`** عشان لو البناء أو الاختبار فشل برضه تلاقي السجل والتقرير، و**الـRelease مش بيتعمل غير عند النجاح** (`success()`)، وبـ`softprops/action-gh-release@v2` بدل `gh` (مش موجود في حاوية Debian).
