@@ -44,6 +44,7 @@
 - `auto/build` بينادي `lb build noauto` (من غير `noauto` كان `lb build` يعيد تشغيل `auto/build` نفسه لا نهائيًا) وبيرجّع كود خروجه الحقيقي (بدل ما `tee` يخفي الفشل).
 - **أول تشغيل CI (Run #1)**: فشل في خطوة `Build ISO` بسبب الاستدعاء الذاتي ده بالظبط (`Argument list too long`, exit code 126)؛ اتصلّح في الكوميت اللي بعده واتعاد التشغيل.
 - **تاني تشغيل (Run #2)**: `lb bootstrap` نجح، لكن `lb chroot` فشل عند `mount /dev/pts` و`/proc` (`permission denied`، exit 32) لأن حاوية Actions العادية مفيهاش `CAP_SYS_ADMIN`؛ الحل إن الحاوية بقت `options: --privileged`.
+- **تالت تشغيل (Run #3)**: الـchroot كله عدّى، وبعدين `lb binary_loadlin` فشل: `cp: cannot stat 'chroot/usr/share/doc/loadlin/manual.txt.gz'` لأن الهوك `0200-hook-trim` بيمسح `/usr/share/doc/*`. اتحل بـ`--loadlin false` في `auto/config` (loadlin أصلًا مش محتاجينه).
 - **السكرين شوتس**: الوركفلو القديم كان بيصوّر سطح المكتب في `/tmp/shot.ppm` لكن بيحوّل `/tmp/shot-shot.ppm` (اسم غلط)، وكان بيرفع مسارات مطلقة زي `/tmp/serial.log` بره مساحة الشغل فمفيش لوج ولا صورة كانوا بيوصلوا للـArtifact. دلوقتي كل الملفات المؤقتة في `$Q` وبتتنقل لمساحة الشغل قبل الرفع: `screenshot-menu.png`, `screenshot-desktop.png`, `serial.log`.
 - **فشل اختبار الإقلاع بقى يفشّل البناء** (اتشال `continue-on-error`/النجاح الصوري): لو `HOOK-OS-REPORT` مش موجود في السيريال، الخطوة بتفشل.
 - **`Write report` و`upload-artifact` بقوا `if: always()`** عشان لو البناء أو الاختبار فشل برضه تلاقي السجل والتقرير، و**الـRelease مش بيتعمل غير عند النجاح** (`success()`)، وبـ`softprops/action-gh-release@v2` بدل `gh` (مش موجود في حاوية Debian).

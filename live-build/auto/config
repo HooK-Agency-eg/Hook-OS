@@ -23,5 +23,6 @@ lb config noauto \
   --bootappend-install "preseed/file=/cdrom/preseed.cfg auto=true priority=critical locale=ar_EG.UTF-8 keymap=eg console-setup/ask_detect=false" \
   --bootloaders "grub-efi grub-pc" \
   --win32-loader false \
+  --loadlin false \
   --checksums sha256 \
   "${@}"
