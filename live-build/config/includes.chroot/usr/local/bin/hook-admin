@@ -5,4 +5,4 @@ BIN=/opt/hook/hook-admin
 if [ -x "$BIN" ]; then
     exec "$BIN" "$@"
 fi
-exec firefox-esr --new-window "${HOOK_ADMIN_URL:-https://hook-agency-eg.github.io/-/}" 
+exec firefox-esr --new-window "${HOOK_ADMIN_URL:-https://hook-agency-eg.github.io/-/}"

@@ -1,5 +1,7 @@
 [Unit]
 Description=Daily Hook OS snapshot
+# على النظام المتثبت بس — مش في الجلسة الحية (اللي شغالة من الرام)
+ConditionPathExists=/var/lib/hook-installed
 
 [Timer]
 OnCalendar=*-*-* 03:00:00

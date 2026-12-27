@@ -15,7 +15,7 @@ HOME_URL="https://hook-agency-eg.github.io/-/"
 SUPPORT_URL="https://hook-agency-eg.github.io/-/contact/"
 BUG_REPORT_URL="https://hook-agency-eg.github.io/-/contact/"
 OSR
-echo "Hook OS 1.0 \\n \\l" > /etc/issue
+printf 'Hook OS 1.0 \\n \\l\n' > /etc/issue
 
 # --- شاشة الإقلاع ---
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then
@@ -84,7 +84,8 @@ systemctl enable cups.socket >/dev/null 2>&1 || true
 systemctl enable cups.service >/dev/null 2>&1 || true
 systemctl enable hook-snapshot.timer >/dev/null 2>&1 || true
 systemctl enable hook-backup.timer >/dev/null 2>&1 || true
-systemctl enable --now pipewire.socket >/dev/null 2>&1 || true
+# pipewire وحدات user مش system — بنفعّلهم لكل المستخدمين
+systemctl --global enable pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.service wireplumber.service >/dev/null 2>&1 || true
 
 # --- تشغيل تقرير الإقلاع ---
 systemctl enable hook-boot-report.service >/dev/null 2>&1 || true

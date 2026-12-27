@@ -19,7 +19,7 @@ lb config noauto \
   --iso-publisher "Hook Agency" \
   --iso-volume "HOOKOS" \
   --image-name "hook-os" \
-  --bootappend-live "boot=live components username=hook hostname=hook-pc locales=ar_EG.UTF-8,en_US.UTF-8 keyboard-layouts=eg,us keyboard-variant=, timezone=Africa/Cairo splash quiet" \
+  --bootappend-live "boot=live components username=hook hostname=hook-pc locales=ar_EG.UTF-8,en_US.UTF-8 keyboard-layouts=eg,us keyboard-variant=, timezone=Africa/Cairo splash quiet console=ttyS0,115200" \
   --bootappend-install "preseed/file=/cdrom/preseed.cfg auto=true priority=critical locale=ar_EG.UTF-8 keymap=eg console-setup/ask_detect=false" \
   --bootloaders "grub-efi grub-pc" \
   --win32-loader false \

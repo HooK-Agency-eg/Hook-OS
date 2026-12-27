@@ -1,6 +1,7 @@
 #!/bin/sh
 # أول دخول: نطلب باسورد جديد بدل المؤقت، وبعدها نمسح نفسنا.
-if [ -f /var/lib/hook-first-run ]; then
-    rm -f /var/lib/hook-first-run
+FLAG="$HOME/.config/hook-first-run"
+if [ -f "$FLAG" ]; then
+    rm -f "$FLAG"
     qterminal -e sh -c 'clear; echo "مرحبًا في Hook OS"; echo "اكتب باسورد جديد لنفسك (المؤقت كان: hook)"; passwd; echo; echo "تمام. اضغط Enter."; read x'
 fi

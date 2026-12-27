@@ -1,6 +1,0 @@
-# مثبّت النظام على الديسك (بيتعرض في قائمة الإقلاع)
-partman-auto
-partman-auto-crypto
-partman-lvm
-grub-installer
-live-installer

@@ -10,30 +10,36 @@ permissions:
 
 jobs:
   build:
+    # لازم Debian 13 نفسه: live-build اللي في Ubuntu 24.04 قديم (3.0~a57) ومش بيفهم
+    # خيارات trixie زي --debian-installer live / --bootappend-install / --apt-recommends.
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    container:
+      image: debian:trixie
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install build tools
+      - name: Install Debian 13 build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
             live-build debootstrap xorriso squashfs-tools dosfstools mtools \
             isolinux syslinux-common syslinux-efi grub-pc-bin grub-efi-amd64-bin \
-            gdisk qemu-system-x86 socat imagemagick fdisk rsync
+            gdisk qemu-system-x86 socat imagemagick fdisk rsync procps \
+            ca-certificates git
+          cat /usr/share/live/build/VERSION
+
+      - uses: actions/checkout@v4
 
       - name: Drop in the admin app (if present)
         run: |
           if [ -f app/hook-admin ]; then
-            sudo install -m 0755 app/hook-admin live-build/config/includes.chroot/opt/hook/hook-admin
+            install -m 0755 app/hook-admin live-build/config/includes.chroot/opt/hook/hook-admin
             echo "app included"; else echo "no app binary - desktop icon opens the web panel"; fi
 
       - name: Build ISO
         run: |
           cd live-build
           ./auto/config
-          sudo ./auto/build
+          ./auto/build
           ls -la *.iso
 
       - name: ISO facts + package count
@@ -44,50 +50,84 @@ jobs:
           SIZE=$(du -h hook-os.iso | cut -f1)
           BYTES=$(stat -c%s hook-os.iso)
           SHA=$(sha256sum hook-os.iso | cut -d' ' -f1)
-          sudo unsquashfs -q -d /tmp/rootfs live-build/binary/live/filesystem.squashfs >/dev/null
-          PKGS=$(sudo chroot /tmp/rootfs dpkg-query -W -f='.\n' | wc -l)
-          echo "size=$SIZE" >> $GITHUB_OUTPUT
-          echo "bytes=$BYTES" >> $GITHUB_OUTPUT
-          echo "sha=$SHA" >> $GITHUB_OUTPUT
-          echo "pkgs=$PKGS" >> $GITHUB_OUTPUT
+          rm -rf /tmp/rootfs
+          unsquashfs -q -d /tmp/rootfs live-build/binary/live/filesystem.squashfs >/dev/null
+          PKGS=$(chroot /tmp/rootfs dpkg-query -W -f='.\n' | wc -l)
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "bytes=$BYTES" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "pkgs=$PKGS" >> "$GITHUB_OUTPUT"
           echo "ISO $SIZE / $BYTES bytes / $PKGS packages / $SHA"
 
       - name: Boot test in QEMU
         id: boot
-        continue-on-error: true
+        timeout-minutes: 25
         run: |
           set -x
-          rm -f /tmp/serial.log /tmp/shot*.ppm
+          rm -rf /tmp/hook-os-qemu
+          mkdir -p /tmp/hook-os-qemu
+          Q=/tmp/hook-os-qemu
           qemu-system-x86_64 -m 2048 -smp 2 -machine q35 -accel tcg -cpu max \
             -drive file=hook-os.iso,media=cdrom,readonly=on -boot d \
             -display none -vga std -no-reboot \
-            -monitor unix:/tmp/qmon,server,nowait \
-            -serial file:/tmp/serial.log -daemonize
-          # GRUB menu: صوّرها، بعدين اختار "Try Hook OS" (تحت مرة + Enter)
-          for i in $(seq 1 12); do sleep 10; [ -S /tmp/qmon ] && break; done
-          sleep 45
-          echo "screendump /tmp/shot-menu.ppm" | socat - UNIX-CONNECT:/tmp/qmon || true
+            -monitor "unix:$Q/qmon,server,nowait" \
+            -serial "file:$Q/serial.log" \
+            -pidfile "$Q/qemu.pid" -daemonize
+
+          # استنى مونيتور QEMU يفتح
+          for i in $(seq 1 30); do
+            if [ -S "$Q/qmon" ]; then break; fi
+            sleep 1
+          done
+          test -S "$Q/qmon"
+
+          # GRUB: صوّر القائمة، بعدين اختار "Try Hook OS" (تحت مرة + Enter)
+          sleep 60
+          echo "screendump $Q/menu.ppm" | socat - "UNIX-CONNECT:$Q/qmon" >/dev/null 2>&1 || true
           sleep 2
-          echo "sendkey down" | socat - UNIX-CONNECT:/tmp/qmon || true
+          echo "sendkey down" | socat - "UNIX-CONNECT:$Q/qmon" >/dev/null 2>&1 || true
           sleep 2
-          echo "sendkey ret" | socat - UNIX-CONNECT:/tmp/qmon || true
-          # استنى النسخة تقلع وتكتب التقرير
+          echo "sendkey ret" | socat - "UNIX-CONNECT:$Q/qmon" >/dev/null 2>&1 || true
+
+          # استنى النسخة تقلع وتكتب التقرير على السيريال (لحد ١٠ دقايق)
+          REPORT=0
           for i in $(seq 1 30); do
             sleep 20
-            if grep -q HOOK-OS-REPORT /tmp/serial.log 2>/dev/null; then echo "report seen"; break; fi
-          done
-          sleep 30
-          echo "screendump /tmp/shot.ppm" | socat - UNIX-CONNECT:/tmp/qmon || true
-          sleep 3
-          for f in menu shot; do
-            if [ -f /tmp/shot-$f.ppm ]; then
-              convert /tmp/shot-$f.ppm screenshot-$f.png 2>/dev/null || magick /tmp/shot-$f.ppm screenshot-$f.png || true
+            if grep -q HOOK-OS-REPORT "$Q/serial.log" 2>/dev/null; then
+              echo "report seen"
+              REPORT=1
+              break
             fi
           done
+
+          # صوّر سطح المكتب (حتى لو التقرير ما ظهرش، الصورة تساعد في التشخيص)
+          sleep 30
+          echo "screendump $Q/desktop.ppm" | socat - "UNIX-CONNECT:$Q/qmon" >/dev/null 2>&1 || true
+          sleep 3
+
+          if [ -f "$Q/menu.ppm" ]; then
+            convert "$Q/menu.ppm" screenshot-menu.png 2>/dev/null || magick "$Q/menu.ppm" screenshot-menu.png 2>/dev/null || true
+          fi
+          if [ -f "$Q/desktop.ppm" ]; then
+            convert "$Q/desktop.ppm" screenshot-desktop.png 2>/dev/null || magick "$Q/desktop.ppm" screenshot-desktop.png 2>/dev/null || true
+          fi
+          cp "$Q/serial.log" serial.log 2>/dev/null || true
+          ls -la screenshot-*.png serial.log 2>/dev/null || true
+
+          if [ -f "$Q/qemu.pid" ]; then
+            kill "$(cat "$Q/qemu.pid")" 2>/dev/null || true
+          fi
+          sleep 2
           pkill -f qemu-system || true
-          cat /tmp/serial.log || true
+          cat serial.log 2>/dev/null || true
+
+          if [ "$REPORT" -ne 1 ]; then
+            echo "::error::Hook OS live session didn't produce HOOK-OS-REPORT (boot may have failed)"
+            exit 1
+          fi
 
       - name: Write report
+        if: always()
         run: |
           {
             echo "# Hook OS - تقرير البناء"
@@ -98,32 +138,43 @@ jobs:
             echo
             echo "## قياس من داخل النسخة (QEMU)"
             echo '```'
-            grep -A10 HOOK-OS-REPORT /tmp/serial.log 2>/dev/null || echo "مفيش تقرير من النسخة (شوف serial.log)"
+            if [ -f serial.log ]; then
+              grep -A10 HOOK-OS-REPORT serial.log 2>/dev/null || echo "مفيش HOOK-OS-REPORT في serial.log (النسخة يمكن ما وصلتش للديسكتوب)"
+            else
+              echo "مفيش serial.log (البناء أو الاختبار مكمّلش)"
+            fi
             echo '```'
             echo
             echo "## ملفات"
             echo "- screenshot-menu.png - قائمة الإقلاع"
-            echo "- screenshot-shot.png - سطح المكتب بعد الإقلاع"
+            echo "- screenshot-desktop.png - سطح المكتب بعد الإقلاع"
             echo "- serial.log - سجل الإقلاع كامل"
+            if [ -f live-build/build.log ]; then echo "- live-build/build.log - سجل بناء الأيزو"; fi
+            echo
+            echo "الحالة: ${{ job.status }}"
           } > report.md
           cat report.md
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: hook-os-test
           path: |
             screenshot-menu.png
-            screenshot-shot.png
+            screenshot-desktop.png
             report.md
-            /tmp/serial.log
+            serial.log
+            live-build/build.log
+          if-no-files-found: warn
 
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="hook-os-build-${{ github.run_number }}"
-          gh release create "$TAG" hook-os.iso report.md \
-            --title "Hook OS build ${{ github.run_number }}" \
-            --notes-file report.md || \
-          gh release upload "$TAG" hook-os.iso report.md --clobber
+        if: success() && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hook-os-build-${{ github.run_number }}
+          name: Hook OS build ${{ github.run_number }}
+          body_path: report.md
+          files: |
+            hook-os.iso
+            report.md
+          fail_on_unmatched_files: true

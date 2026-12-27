@@ -2,7 +2,7 @@
 # أول ما النت يرجع: قول للبرنامج يزامن اللي اتحفظ أوفلاين
 IFACE="$1"; ACTION="$2"
 [ "$ACTION" = "up" ] || exit 0
-if [ -x /opt/hook/hook-admin ]; then
+if [ -x /opt/hook/hook-admin ] && id -u hook >/dev/null 2>&1; then
     su -s /bin/sh hook -c "/opt/hook/hook-admin --sync" >/dev/null 2>&1 &
 fi
 exit 0

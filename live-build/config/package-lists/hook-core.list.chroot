@@ -44,15 +44,19 @@ lxqt-runner
 lxqt-qtplugin
 lxqt-config
 lxqt-policykit
+lxqt-powermanagement
 pcmanfm-qt
 qterminal
+nm-tray
+adwaita-icon-theme
 openbox
 lightdm
 lightdm-gtk-greeter
+# مطلوب لتكوين المستخدم في النسخة الحية (live-config / user-setup) — من غير apt-recommends
+user-setup
 
 # عربي
 fonts-noto-core
-fonts-noto-naskh-arabic
 fonts-liberation2
 
 # متصفح + أدوات صغيرة
@@ -75,8 +79,10 @@ libsecret-1-0
 # صوت خفيف + فيديوهات الموقع
 pipewire
 pipewire-pulse
+pipewire-alsa
 wireplumber
 alsa-utils
+pavucontrol-qt
 # إشعارات سطح المكتب
 lxqt-notificationd
 libnotify-bin
@@ -85,6 +91,8 @@ cups
 cups-client
 cups-filters
 # قفل الشاشة بعد خمول
+# x11-xserver-utils فيه xset اللي hook-idle بينده عليه
+x11-xserver-utils
 light-locker
 # تحديث من غير طرفية
 pkexec
