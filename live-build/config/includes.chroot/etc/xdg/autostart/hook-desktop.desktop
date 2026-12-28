@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hook Desktop
+Comment=Hook OS desktop widgets - ودجتس سطح المكتب
+Exec=/usr/local/bin/hook-desktop
+Icon=hook-os
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=LXQt;

@@ -49,6 +49,8 @@ pcmanfm-qt
 qterminal
 nm-tray
 adwaita-icon-theme
+# أيقونات حديثة وملونة وخفيفة (~35 ميجا) لكل التطبيقات — Adwaita في دبيان 13 ناقصها أيقونات كتير
+elementary-icon-theme
 openbox
 lightdm
 lightdm-gtk-greeter
@@ -58,6 +60,7 @@ user-setup
 # عربي
 fonts-noto-core
 fonts-liberation2
+fonts-noto-color-emoji
 
 # متصفح + أدوات صغيرة
 firefox-esr
@@ -100,3 +103,28 @@ polkitd
 lxqt-sudo
 # قاعدة البرنامج + نسخ احتياطي
 sqlite3
+
+# ===== الواجهة الجديدة: ودجتس سطح المكتب + مركز الإعدادات + قفل + بلوتوث + شاشة الإقلاع =====
+plymouth
+bluez
+blueman
+brightnessctl
+xss-lock
+i3lock
+firefox-esr-l10n-ar
+xdg-utils
+desktop-file-utils
+lxqt-globalkeys
+lxqt-about
+onboard
+qml-qt6
+qml6-module-qtqml
+qml6-module-qtqml-workerscript
+qml6-module-qtquick
+qml6-module-qtquick-window
+qml6-module-qtquick-layouts
+qml6-module-qtquick-controls
+qml6-module-qtquick-templates
+qml6-module-qtquick-shapes
+qml6-module-qt-labs-settings
+qml6-module-qt-labs-platform

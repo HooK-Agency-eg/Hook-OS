@@ -1,8 +1,8 @@
 #!/bin/sh
-# Hook OS - فتح نظام إدارة الموقع
-# لو البرنامج المخصص موجود بيشتغل، غير كده بيفتح لوحة تحكم الموقع في المتصفح.
+# Hook OS - Hook Admin: تطبيق إدارة المتجر (شغال أوفلاين + مزامنة تلقائية + صوت للطلبات الجديدة)
+# لو فيه نسخة أصلية في /opt/hook/hook-admin بيفتحها، وإلا بيفتح تطبيق الإدارة المحلي في وضع التطبيق.
 BIN=/opt/hook/hook-admin
 if [ -x "$BIN" ]; then
     exec "$BIN" "$@"
 fi
-exec firefox-esr --new-window "${HOOK_ADMIN_URL:-https://hook-agency-eg.github.io/-/}"
+exec firefox-esr --class HookAdmin --name HookAdmin --app="file:///opt/hook/admin/index.html" "$@"

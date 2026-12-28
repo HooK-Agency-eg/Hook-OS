@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=نظام إدارة هوك
-Comment=المنتجات والأسعار والطلبات والمخزن
-Exec=hook-admin
+Name=Hook Admin
+Name[ar]=إدارة المتجر
+Comment=Hook OS store admin - إدارة متجر Hook
+Exec=/usr/local/bin/hook-admin
 Icon=hook-os
 Terminal=false
 Categories=Office;Network;
+StartupWMClass=HookAdmin;

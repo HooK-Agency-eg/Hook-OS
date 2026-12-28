@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hook Action
+Exec=/usr/local/bin/hook-action %u
+Icon=hook-os
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/hook-action;

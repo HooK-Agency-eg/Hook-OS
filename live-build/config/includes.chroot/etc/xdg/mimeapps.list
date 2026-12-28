@@ -1,0 +1,9 @@
+[Default Applications]
+x-scheme-handler/hook-action=hook-action.desktop
+x-scheme-handler/http=hook-browser.desktop
+x-scheme-handler/https=hook-browser.desktop
+text/html=hook-browser.desktop
+inode/directory=pcmanfm-qt.desktop
+
+[Added Associations]
+x-scheme-handler/hook-action=hook-action.desktop;

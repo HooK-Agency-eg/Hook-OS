@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hook Settings
+Name[ar]=إعدادات Hook
+Comment=Hook OS settings center - مركز إعدادات Hook OS
+Exec=/usr/local/bin/hook-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+Keywords=settings;preferences;theme;wifi;bluetooth;sound;display;language;touch;

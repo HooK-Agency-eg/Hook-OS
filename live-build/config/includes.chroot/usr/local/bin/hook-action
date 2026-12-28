@@ -1,0 +1,126 @@
+#!/bin/sh
+# Hook OS - منفّذ إجراءات مركز الإعدادات (Hook Settings)
+# التطبيق بينده روابط بالشكل: hook-action://<action>  (عن طريق xdg-open)
+# مثال: hook-action://theme/dark ، hook-action://volume/60 ، hook-action://brightness/80 ، hook-action://wifi
+
+URL="$1"
+ACT="${URL#hook-action://}"
+ACT="${ACT%%\?*}"
+ACT="${ACT%/}"
+
+num() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+        *) [ "$1" -ge 0 ] && [ "$1" -le 100 ] ;;
+    esac
+}
+
+case "$ACT" in
+    theme/light|theme/dark|theme/toggle)
+        /usr/local/bin/hook-theme "${ACT#theme/}" ;;
+
+    lock)
+        /usr/local/bin/hook-lock ;;
+
+    wifi)
+        # NetworkManager: مدير الاتصالات (إضافة شبكة واي فاي / تعديلها)
+        setsid nm-connection-editor >/dev/null 2>&1 & ;;
+
+    network)
+        setsid nm-connection-editor >/dev/null 2>&1 & ;;
+
+    bluetooth/on)
+        bluetoothctl power on >/dev/null 2>&1 || true ;;
+
+    bluetooth/off)
+        bluetoothctl power off >/dev/null 2>&1 || true ;;
+
+    bluetooth|bluetooth/manage)
+        setsid blueman-manager >/dev/null 2>&1 & ;;
+
+    sound|sound/manage)
+        setsid pavucontrol-qt >/dev/null 2>&1 & ;;
+
+    mute)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true ;;
+
+    volume/*)
+        V="${ACT#volume/}"
+        if num "$V"; then
+            wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1 || true
+            wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(awk -v v="$V" 'BEGIN{printf "%.2f", v/100}')" >/dev/null 2>&1 || true
+        fi ;;
+
+    brightness/*)
+        B="${ACT#brightness/}"
+        if num "$B"; then
+            if command -v brightnessctl >/dev/null 2>&1 && brightnessctl set "${B}%" >/dev/null 2>&1; then
+                :
+            else
+                OUT="$(xrandr 2>/dev/null | awk '/ connected/{print $1; exit}')"
+                if [ -n "$OUT" ]; then
+                    xrandr --output "$OUT" --brightness "$(awk -v b="$B" 'BEGIN{printf "%.2f", b/100}')" >/dev/null 2>&1 || true
+                fi
+            fi
+        fi ;;
+
+    lang/*)
+        /usr/local/bin/hook-lang "${ACT#lang/}" ;;
+
+    touch/tap/on|touch/tap/off|touch/natural/on|touch/natural/off)
+        # محتاج صلاحية root عشان يكتب في /etc/X11/xorg.conf.d
+        _kind="${ACT#touch/}"; _kind="${_kind%%/*}"
+        _val="${ACT##*/}"
+        setsid pkexec /usr/local/bin/hook-touch "$_kind" "$_val" >/dev/null 2>&1 & ;;
+
+    keyboard)
+        setsid /usr/local/bin/hook-touch-keyboard >/dev/null 2>&1 &
+        setsid env HOOK_FORCE_ONBOARD=1 /usr/local/bin/hook-touch-keyboard >/dev/null 2>&1 & ;;
+
+    keyboard/hide)
+        pkill -x onboard >/dev/null 2>&1 || true ;;
+
+    wifi/picker)
+        # نفتح قائمة الشبكات اللاسلكية بتاعة nm-tray لو موجودة، وإلا مدير الاتصالات
+        setsid nm-connection-editor >/dev/null 2>&1 & ;;
+
+    logout)
+        setsid lxqt-leave --logout >/dev/null 2>&1 & ;;
+
+    update)
+        setsid /usr/local/bin/hook-update >/dev/null 2>&1 & ;;
+
+    backup)
+        setsid pkexec /usr/local/bin/hook-backup >/dev/null 2>&1 & ;;
+
+    password)
+        setsid qterminal -e passwd >/dev/null 2>&1 & ;;
+
+    admin)
+        setsid /usr/local/bin/hook-admin >/dev/null 2>&1 & ;;
+
+    browser)
+        setsid /usr/local/bin/hook-browser >/dev/null 2>&1 & ;;
+
+    settings)
+        setsid /usr/local/bin/hook-settings >/dev/null 2>&1 & ;;
+
+    appearance)
+        setsid lxqt-config-appearance >/dev/null 2>&1 & ;;
+
+    display)
+        setsid lxqt-config-monitor >/dev/null 2>&1 & ;;
+
+    input)
+        setsid lxqt-config-input >/dev/null 2>&1 & ;;
+
+    keyboard-layout)
+        setsid lxqt-config-input >/dev/null 2>&1 & ;; 
+
+    power)
+        setsid lxqt-config-powermanagement >/dev/null 2>&1 & ;;
+
+    refresh)
+        : ;;
+esac
+exit 0

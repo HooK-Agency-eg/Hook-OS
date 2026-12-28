@@ -1,0 +1,126 @@
+#!/bin/sh
+# Hook OS - جامع معلومات الجهاز لودجتس سطح المكتب ومركز الإعدادات
+# بيكتب ملف JSON صغير: المعالج، الرام، البطارية، الواي فاي، البلوتوث، الصوت، الإضاءة، التاتش
+# الاستخدام: hook-sysinfo [--once] [ملف الخروج]
+
+ONCE=0
+if [ "$1" = "--once" ]; then ONCE=1; shift; fi
+OUT="${1:-${XDG_RUNTIME_DIR:-/tmp}/hook-sysinfo.json}"
+TMP="$OUT.tmp"
+
+cpu_read() {
+    awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat
+}
+
+json_str() {
+    # ننضف النص من علامات التنصيص والشرطة المائلة العكسية
+    printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   ' | cut -c1-60
+}
+
+state01() {
+    # ملف حالة on/off -> 1/0 (الافتراضي هو الوسيط التاني)
+    v="$(cat "$1" 2>/dev/null || echo "$2")"
+    if [ "$v" = "on" ]; then echo 1; else echo 0; fi
+}
+
+sample() {
+    set -- $(cpu_read); T1="$1"; I1="$2"
+    if [ "$ONCE" = "0" ]; then sleep 1; fi
+    set -- $(cpu_read); T2="$1"; I2="$2"
+    DT=$((T2 - T1)); DI=$((I2 - I1))
+    [ "$DT" -gt 0 ] || DT=1
+    CPU=$(( (100 * (DT - DI) + DT / 2) / DT ))
+    [ "$CPU" -lt 0 ] && CPU=0
+    [ "$CPU" -gt 100 ] && CPU=100
+
+    MEMTOT_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
+    MEMAVAIL_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+    [ -n "$MEMAVAIL_KB" ] || MEMAVAIL_KB=$(awk '/^MemFree:/{print $2}' /proc/meminfo)
+    MEMTOT_KB=${MEMTOT_KB:-1}
+    MEMUSED_KB=$((MEMTOT_KB - MEMAVAIL_KB))
+    MEMPCT=$(( (MEMUSED_KB * 100 + MEMTOT_KB / 2) / MEMTOT_KB ))
+    MEMUSED=$(awk -v k="$MEMUSED_KB" 'BEGIN{printf "%.1f", k/1048576}')
+    MEMTOTAL=$(awk -v k="$MEMTOT_KB" 'BEGIN{printf "%.1f", k/1048576}')
+
+    # البطارية (لو الجهاز لابتوب)
+    BATT=-1; CHARGING=0
+    for b in /sys/class/power_supply/BAT*; do
+        [ -r "$b/capacity" ] || continue
+        BATT=$(cat "$b/capacity" 2>/dev/null || echo -1)
+        case "$(cat "$b/status" 2>/dev/null)" in
+            Charging|Full) CHARGING=1 ;;
+        esac
+        break
+    done
+
+    # الواي فاي
+    WIFI=""
+    if command -v nmcli >/dev/null 2>&1; then
+        WIFI=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{sub(/^[^:]*:/,""); print; exit}')
+    fi
+    IP=""
+    if command -v hostname >/dev/null 2>&1; then
+        IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+    fi
+
+    # البلوتوث (1 = شغال، 0 = مقفول، -1 = مش معروف)
+    BT=-1
+    if command -v bluetoothctl >/dev/null 2>&1; then
+        BTS=$(timeout 2 bluetoothctl show 2>/dev/null | awk -F': ' '/Powered:/{print $2; exit}')
+        case "$BTS" in
+            yes) BT=1 ;;
+            no) BT=0 ;;
+        esac
+    fi
+
+    # الصوت (PipeWire / WirePlumber)
+    VOL=-1; MUTED=0
+    if command -v wpctl >/dev/null 2>&1; then
+        VP=$(timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)
+        case "$VP" in
+            *Volume:*) VOL=$(printf '%s' "$VP" | awk '{printf "%d", $2*100 + 0.5}') ;;
+        esac
+        case "$VP" in *MUTED*) MUTED=1 ;; esac
+    fi
+
+    # إضاءة الشاشة (من البلوك الخلفي لو موجود، وإلا بنحسبها من xrandr)
+    BRIGHT=-1
+    for bl in /sys/class/backlight/*; do
+        [ -r "$bl/brightness" ] && [ -r "$bl/max_brightness" ] || continue
+        CUR=$(cat "$bl/brightness" 2>/dev/null || echo 0)
+        MAX=$(cat "$bl/max_brightness" 2>/dev/null || echo 0)
+        if [ "$MAX" -gt 0 ] 2>/dev/null; then
+            BRIGHT=$(( (CUR * 100 + MAX / 2) / MAX ))
+        fi
+        break
+    done
+    if [ "$BRIGHT" -lt 0 ] && command -v xrandr >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
+        XB=$(timeout 2 xrandr --verbose 2>/dev/null | awk '/ connected/{c=1} c && /Brightness:/{print $2; exit}')
+        if [ -n "$XB" ]; then
+            BRIGHT=$(awk -v b="$XB" 'BEGIN{printf "%d", b*100 + 0.5}')
+        fi
+    fi
+
+    # إعدادات التاتش (من ملفات الحالة اللي بيكتبها hook-touch)
+    TAP=$(state01 /etc/hook-os/touch-tap on)
+    NAT=$(state01 /etc/hook-os/touch-natural off)
+
+    UP=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+    HOSTN=$(hostname 2>/dev/null || echo hook-pc)
+    # مساحة القرص للجذر
+    DISK=$(df -P / 2>/dev/null | awk 'NR==2{gsub("%","",$5); print $5}')
+    LOAD=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null | tr -d ' ')
+
+    printf '{"cpu":%s,"mem":%s,"memused":"%s","memtotal":"%s","batt":%s,"charging":%s,"wifi":"%s","ip":"%s","bt":%s,"vol":%s,"muted":%s,"bright":%s,"tap":%s,"natural":%s,"disk":%s,"uptime":%s,"host":"%s"}\n' \
+        "${CPU:-0}" "${MEMPCT:-0}" "$MEMUSED" "$MEMTOTAL" "${BATT:--1}" "$CHARGING" \
+        "$(json_str "$WIFI")" "$(json_str "$IP")" "${BT:--1}" "${VOL:--1}" "$MUTED" "${BRIGHT:--1}" "$TAP" "$NAT" "${DISK:-0}" "${UP:-0}" "$(json_str "$HOSTN")" > "$TMP" 2>/dev/null \
+        && mv -f "$TMP" "$OUT" 2>/dev/null || true
+}
+
+if [ "$ONCE" = "1" ]; then
+    sample
+    exit 0
+fi
+while :; do
+    sample
+done

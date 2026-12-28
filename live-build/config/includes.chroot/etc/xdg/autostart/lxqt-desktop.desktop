@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PCManFM Desktop (disabled)
+Exec=pcmanfm-qt --desktop --profile=lxqt
+Hidden=true
+OnlyShowIn=LXQt;
+X-GNOME-Autostart-enabled=false

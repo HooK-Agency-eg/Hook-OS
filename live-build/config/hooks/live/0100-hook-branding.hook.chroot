@@ -3,7 +3,7 @@ set -e
 
 echo "== Hook OS: branding =="
 
-# --- هوية النظام ---
+# --- اسم النظام ---
 cat > /etc/os-release <<'OSR'
 PRETTY_NAME="Hook OS 1.0"
 NAME="Hook OS"
@@ -17,12 +17,24 @@ BUG_REPORT_URL="https://hook-agency-eg.github.io/-/contact/"
 OSR
 printf 'Hook OS 1.0 \\n \\l\n' > /etc/issue
 
-# --- شاشة الإقلاع ---
-if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme hook || true
+# --- شاشة الإقلاع (Plymouth): ثيم Hook + الافتراضي في initramfs ---
+if [ -f /usr/share/plymouth/themes/hook/hook.plymouth ]; then
+    mkdir -p /etc/plymouth
+    cat > /etc/plymouth/plymouthd.conf <<'PLY'
+[Daemon]
+Theme=hook
+ShowDelay=0
+DeviceTimeout=8
+PLY
+    if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+        plymouth-set-default-theme hook >/dev/null 2>&1 || true
+        plymouth-set-default-theme -R hook >/dev/null 2>&1 || update-initramfs -u -k all >/dev/null 2>&1 || true
+    else
+        update-initramfs -u -k all >/dev/null 2>&1 || true
+    fi
 fi
 
-# --- لوحة المفاتيح: عربي + إنجليزي ---
+# --- لوحة المفاتيح: عربي/إنجليزي + التاتش باد (نقر باللمس + السحب بإصبعين + التاتش سكرين) ---
 mkdir -p /etc/X11/xorg.conf.d
 cat > /etc/X11/xorg.conf.d/20-hook-keyboard.conf <<'KBD'
 Section "InputClass"
@@ -32,6 +44,26 @@ Section "InputClass"
     Option "XkbOptions" "grp:alt_shift_toggle"
 EndSection
 KBD
+cat > /etc/X11/xorg.conf.d/30-hook-touchpad.conf <<'TPD'
+Section "InputClass"
+    Identifier "hook touchpad"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "true"
+    Option "TappingDrag" "true"
+    Option "NaturalScrolling" "false"
+EndSection
+
+Section "InputClass"
+    Identifier "hook touchscreen"
+    MatchIsTouchscreen "on"
+    Driver "libinput"
+EndSection
+TPD
+# حالة إعدادات التاتش الافتراضية (بيقراها hook-sysinfo وبيعدلها hook-touch)
+mkdir -p /etc/hook-os
+printf 'on\n' > /etc/hook-os/touch-tap
+printf 'off\n' > /etc/hook-os/touch-natural
 
 # --- اللغة ---
 sed -i 's/^# *ar_EG.UTF-8 UTF-8/ar_EG.UTF-8 UTF-8/' /etc/locale.gen || true
@@ -40,24 +72,24 @@ grep -q '^en_US.UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/local
 locale-gen || true
 echo 'LANG=ar_EG.UTF-8' > /etc/default/locale
 
-# --- مدير الدخول ---
+# --- شاشة الدخول ---
 echo "/usr/sbin/lightdm" > /etc/X11/default-display-manager
 systemctl enable lightdm >/dev/null 2>&1 || true
 
-# --- zram: سواب مضغوط في الرام بدل الديسك ---
+# --- zram: رام مضغوطة بدل السواب ---
 cat > /etc/default/zramswap <<'ZRAM'
 ALGO=zstd
 PERCENT=50
 PRIORITY=100
 ZRAM
 
-# --- تحديثات أمنية تلقائية ---
+# --- تحديثات الأمان التلقائية ---
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'UPG'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 UPG
 
-# --- سجل محدود الحجم ---
+# --- لوجات صغيرة ---
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/50-hook.conf <<'JRN'
 [Journal]
@@ -65,36 +97,46 @@ SystemMaxUse=50M
 RuntimeMaxUse=20M
 JRN
 
-# --- جدار حماية ---
+# --- الفايروول ---
 ufw --force enable >/dev/null 2>&1 || true
 
-# --- إطفاء كل حاجة مش محتاجينها ---
-# ملاحظة: cups سايبينه شغال - مطلوب لطباعة البوليصة والفاتورة
-for svc in bluetooth cups-browsed avahi-daemon ModemManager speech-dispatcher rsyslog; do
+# --- خدمات مش محتاجينها (البلوتوث شغال!) ---
+for svc in cups-browsed avahi-daemon ModemManager speech-dispatcher rsyslog; do
     systemctl disable "$svc" >/dev/null 2>&1 || true
     systemctl mask "$svc" >/dev/null 2>&1 || true
 done
-# نسيبلنا tty1 بس
+# نتأكد إن البلوتوث مش متقفل من نسخة قديمة
+systemctl unmask bluetooth.service >/dev/null 2>&1 || true
+systemctl enable bluetooth.service >/dev/null 2>&1 || true
+# كونسولات إضافية مقفولة
 for n in 2 3 4 5 6; do
     systemctl mask "getty@tty$n.service" >/dev/null 2>&1 || true
 done
 
-# --- الطباعة + النسخ الاحتياطي + الإشعارات ---
+# --- طباعة + نسخ احتياطي + صوت + تقرير الإقلاع ---
 systemctl enable cups.socket >/dev/null 2>&1 || true
 systemctl enable cups.service >/dev/null 2>&1 || true
 systemctl enable hook-snapshot.timer >/dev/null 2>&1 || true
 systemctl enable hook-backup.timer >/dev/null 2>&1 || true
-# pipewire وحدات user مش system — بنفعّلهم لكل المستخدمين
 systemctl --global enable pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.service wireplumber.service >/dev/null 2>&1 || true
-
-# --- تشغيل تقرير الإقلاع ---
 systemctl enable hook-boot-report.service >/dev/null 2>&1 || true
 
-# --- أيقونة النظام ---
+# --- أيقونة النظام في hicolor (اسم hook-os) ---
 if [ -f /usr/share/hook-os/logo.png ]; then
     mkdir -p /usr/share/icons/hicolor/256x256/apps
     cp /usr/share/hook-os/logo.png /usr/share/icons/hicolor/256x256/apps/hook-os.png
     gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
+
+# --- المتصفح: فايرفوكس بعلامة Hook (البيت = المتجر، بدون تتبع) وإخفاء أيقونة Firefox العادية ---
+if [ -f /usr/share/applications/firefox-esr.desktop ]; then
+    sed -i 's/^Name=.*/Name=Hook Browser/; /^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/firefox-esr.desktop || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+# --- خطوط: تحديث كاش الخطوط ---
+fc-cache -f >/dev/null 2>&1 || true
 
 echo "== Hook OS: branding done =="

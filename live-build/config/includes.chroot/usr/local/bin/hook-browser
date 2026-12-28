@@ -1,0 +1,7 @@
+#!/bin/sh
+# Hook OS - المتصفح: Firefox ESR بعلامة Hook (الصفحة الرئيسية = المتجر)
+# لو اتبعت له رابط بيفتحه، ولو من غير رابط بيفتح المتجر.
+if [ "$#" -gt 0 ]; then
+    exec firefox-esr --new-window "$@"
+fi
+exec firefox-esr --new-window "https://hook-agency-eg.github.io/-/"

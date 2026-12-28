@@ -1,0 +1,13 @@
+#!/bin/sh
+# Hook OS - قفل الشاشة: شاشة قفل LightDM بثيم هوك (نفس خلفية النظام + خط عربي)
+# لو LightDM مش شغال (جلسة غريبة) بنستخدم i3lock كخطة بديلة
+if pgrep -x lightdm >/dev/null 2>&1; then
+    if dm-tool lock >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+if command -v i3lock >/dev/null 2>&1; then
+    exec i3lock -n -i /usr/share/wallpapers/hook-os/wallpaper.png
+fi
+xset s activate 2>/dev/null || true
+exit 0

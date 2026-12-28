@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hook OS - On-screen keyboard on touch devices
+Comment=كيبورد على الشاشة للأجهزة اللي فيها تاتش
+Exec=/usr/local/bin/hook-touch-keyboard
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=LXQt;

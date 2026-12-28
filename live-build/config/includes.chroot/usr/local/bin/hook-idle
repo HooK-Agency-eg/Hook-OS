@@ -1,6 +1,7 @@
 #!/bin/sh
-# قفل الشاشة بعد ١٠ دقايق خمول
-xset s 600 600
-if command -v light-locker >/dev/null 2>&1; then
-    light-locker --late-locking --lock-on-suspend &
+# Hook OS - قفل الشاشة تلقائيًا بعد 10 دقايق خمول (xss-lock بينده hook-lock)
+xset s 600 600 2>/dev/null || true
+if command -v xss-lock >/dev/null 2>&1; then
+    xss-lock --transfer-sleep-lock -- /usr/local/bin/hook-lock >/dev/null 2>&1 &
 fi
+exit 0

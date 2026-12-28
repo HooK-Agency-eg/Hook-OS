@@ -1,0 +1,60 @@
+#!/bin/sh
+# Hook OS - تبديل الثيم（فاتح / غامق）لكل الواجهة: LXQt + GTK + Openbox + سطح المكتب
+# الاستخدام: hook-theme light | dark | toggle
+set -e
+
+MODE="${1:-toggle}"
+THEME_DIR=/usr/share/hook-os/themes
+CONF="$HOME/.config"
+STATE="$CONF/hook-os/theme"
+
+if [ "$MODE" = "toggle" ]; then
+    if [ "$(cat "$STATE" 2>/dev/null)" = "dark" ]; then MODE=light; else MODE=dark; fi
+fi
+case "$MODE" in
+    light|dark) ;;
+    *) echo "usage: hook-theme light|dark|toggle" >&2; exit 2 ;;
+esac
+
+mkdir -p "$CONF/lxqt" "$CONF/gtk-3.0" "$CONF/hook-os" "$CONF/openbox"
+
+# LXQt (الألوان + الشريط + الخط + الأيقونات)
+cp -f "$THEME_DIR/$MODE/lxqt/lxqt.conf" "$CONF/lxqt/lxqt.conf"
+cp -f "$THEME_DIR/$MODE/lxqt/panel.conf" "$CONF/lxqt/panel.conf"
+
+# GTK 3 + GTK 2 (فايرفوكس وكل برامج GTK)
+cp -f "$THEME_DIR/$MODE/gtk-3.0/settings.ini" "$CONF/gtk-3.0/settings.ini"
+cp -f "$THEME_DIR/$MODE/.gtkrc-2.0" "$HOME/.gtkrc-2.0"
+
+# Openbox (إطار النوافذ)
+if [ ! -f "$CONF/openbox/rc.xml" ]; then
+    cp -f /etc/xdg/openbox/rc.xml "$CONF/openbox/rc.xml"
+fi
+if [ "$MODE" = "dark" ]; then
+    sed -i 's|<name>Hook</name>|<name>Hook-Dark</name>|g' "$CONF/openbox/rc.xml"
+else
+    sed -i 's|<name>Hook-Dark</name>|<name>Hook</name>|g' "$CONF/openbox/rc.xml"
+fi
+
+printf '%s\n' "$MODE" > "$STATE"
+
+# نعيد تحميل الشريط (lxqt-session بيرجّعه لوحده) وسطح المكتب (بنرجّعه إحنا)
+pkill -x lxqt-panel 2>/dev/null || true
+pkill -f 'hook-desktop.qml' 2>/dev/null || true
+if [ -n "$DISPLAY" ] && [ -x /usr/local/bin/hook-desktop ]; then
+    ( sleep 1; setsid /usr/local/bin/hook-desktop >/dev/null 2>&1 & ) &
+fi
+openbox --reconfigure 2>/dev/null || true
+
+# نخلي البرامج الجديدة تاخد الثيم الجديد (GTK)
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment GTK_THEME 2>/dev/null || true
+fi
+if command -v notify-send >/dev/null 2>&1; then
+    if [ "$MODE" = "dark" ]; then
+        notify-send -i preferences-desktop-theme "Hook OS" "الوضع الغامق اتفعّل" 2>/dev/null || true
+    else
+        notify-send -i preferences-desktop-theme "Hook OS" "الوضع الفاتح اتفعّل" 2>/dev/null || true
+    fi
+fi
+exit 0

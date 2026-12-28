@@ -1,0 +1,38 @@
+{
+  "policies": {
+    "Homepage": {
+      "URL": "https://hook-agency-eg.github.io/-/",
+      "StartPage": "homepage"
+    },
+    "NewWindow": "homepage",
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableFeedbackCommands": true,
+    "DontCheckDefaultBrowser": true,
+    "UserMessaging": {
+      "WhatsNew": false,
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false
+    },
+    "FirefoxHome": {
+      "Search": true,
+      "TopSites": false,
+      "SponsoredTopSites": false,
+      "Highlights": false,
+      "Pocket": false,
+      "SponsoredPocket": false,
+      "Snippets": false,
+      "Locked": true
+    },
+    "ManagedBookmarks": [
+      { "toplevel_name": "Hook" },
+      { "name": "Hook - المتجر", "url": "https://hook-agency-eg.github.io/-/" },
+      { "name": "Hook Admin - لوحة التحكم", "url": "https://hook-agency-eg.github.io/-/dashboard/" },
+      { "name": "Hook - الطلبات", "url": "https://hook-agency-eg.github.io/-/orders/" }
+    ]
+  }
+}

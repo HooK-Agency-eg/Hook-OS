@@ -1,0 +1,27 @@
+# Hook OS — GTK2 dark theme زي دارك مود الموقع
+gtk-font-name = "Noto Sans Arabic 11"
+
+style "hook-dark-default" {
+  fg[NORMAL]        = "#fffdef"
+  fg[PRELIGHT]      = "#fffdef"
+  fg[ACTIVE]        = "#fffdef"
+  fg[SELECTED]      = "#fffdef"
+  fg[INSENSITIVE]   = "#7ea5a0"
+  bg[NORMAL]        = "#005550"
+  bg[PRELIGHT]      = "#fe502d"
+  bg[ACTIVE]        = "#0a3f3b"
+  bg[SELECTED]      = "#fe502d"
+  bg[INSENSITIVE]   = "#06413c"
+  base[NORMAL]      = "#0a3f3b"
+  base[ACTIVE]      = "#0a3f3b"
+  base[SELECTED]    = "#fe502d"
+  base[INSENSITIVE] = "#06413c"
+  text[NORMAL]      = "#fffdef"
+  text[ACTIVE]      = "#fffdef"
+  text[SELECTED]    = "#fffdef"
+  text[INSENSITIVE] = "#7ea5a0"
+  xthickness = 2
+  ythickness = 2
+}
+
+class "GtkWidget" style "hook-dark-default"

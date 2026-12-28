@@ -1,0 +1,27 @@
+# Hook OS — GTK2 theme زي موقع هوك
+gtk-font-name = "Noto Sans Arabic 11"
+
+style "hook-default" {
+  fg[NORMAL]        = "#1d1d1b"
+  fg[PRELIGHT]      = "#1d1d1b"
+  fg[ACTIVE]        = "#fffdef"
+  fg[SELECTED]      = "#fffdef"
+  fg[INSENSITIVE]   = "#9a9a92"
+  bg[NORMAL]        = "#fffdef"
+  bg[PRELIGHT]      = "#fe502d"
+  bg[ACTIVE]        = "#ff512e"
+  bg[SELECTED]      = "#fe502d"
+  bg[INSENSITIVE]   = "#f2eedb"
+  base[NORMAL]      = "#fffef7"
+  base[ACTIVE]      = "#fe502d"
+  base[SELECTED]    = "#fe502d"
+  base[INSENSITIVE] = "#f2eedb"
+  text[NORMAL]      = "#1d1d1b"
+  text[ACTIVE]      = "#fffdef"
+  text[SELECTED]    = "#fffdef"
+  text[INSENSITIVE] = "#9a9a92"
+  xthickness = 2
+  ythickness = 2
+}
+
+class "GtkWidget" style "hook-default"

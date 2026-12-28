@@ -1,0 +1,29 @@
+#!/bin/sh
+# Hook OS - مركز الإعدادات (Hook Settings)
+RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
+INFO="$RUNTIME/hook-sysinfo.json"
+THEME="$(cat "$HOME/.config/hook-os/theme" 2>/dev/null || echo light)"
+LANG_CODE="$(cat "$HOME/.config/hook-os/language" 2>/dev/null || echo ar)"
+
+# لو سطح المكتب مش شغال أو المعلومات قديمة، نشغّل جامع المعلومات في الخلفية
+NEED=1
+if [ -s "$INFO" ]; then
+    NOW=$(date +%s)
+    MT=$(stat -c %Y "$INFO" 2>/dev/null || echo 0)
+    [ $((NOW - MT)) -le 4 ] && [ $((NOW - MT)) -ge -4 ] && NEED=0
+fi
+if [ "$NEED" = "1" ]; then
+    if ! pgrep -f 'hook-sysinfo' >/dev/null 2>&1; then
+        setsid /usr/local/bin/hook-sysinfo "$INFO" >/dev/null 2>&1 &
+        sleep 1
+    fi
+fi
+if [ ! -s "$INFO" ]; then
+    /usr/local/bin/hook-sysinfo --once "$INFO" >/dev/null 2>&1 || true
+fi
+
+export QT_QUICK_BACKEND=software
+export QT_QUICK_CONTROLS_STYLE=Basic
+export QT_QPA_PLATFORM=xcb
+export QT_AUTO_SCREEN_SCALE_FACTOR=0
+exec /usr/bin/qml6 /usr/share/hook-os/settings/hook-settings.qml "$THEME" "$INFO" "$LANG_CODE"

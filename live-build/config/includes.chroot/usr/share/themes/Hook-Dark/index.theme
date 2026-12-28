@@ -1,0 +1,6 @@
+[X-GNOME-Metatheme]
+Type=X-GNOME-Metatheme
+Name=Hook-Dark
+GtkTheme=Hook-Dark
+MetacityTheme=Hook-Dark
+IconTheme=elementary

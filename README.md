@@ -102,3 +102,20 @@ scripts/                          بناء محلي + قياس في QEMU
 - التثبيت بيمسح الديسك بالكامل — مفيش dual boot.
 - القياسات اللي في التقرير بتتم على ٢ جيجا رام في QEMU (جلسة live)؛ القياس الفعلي بعد التثبيت على اللابتوب لسه محتاج تجربة منك.
 - **أول بناء كامل نجح في CI** (Run #4، Release `hook-os-build-4`): `lb build` + اختبار الإقلاع في QEMU + التقرير. القياسات اللي في `report.md`: أيزو ١.٤ جيجا (فوق هدف ٩٠٠ ميجا)، ٧٠٩ باكدجات، نواة `6.12.122+deb13-amd64`، رام مستخدمة ٢٤٩ ميجا من ١٩٧١، وقت إقلاع ٧٨ ثانية. التثبيت الفعلي على اللابتوب والتجربة الحقيقية لسه محتاجين تجربة منك.
+
+## ١١) تحديث الواجهة (٢٨ ديسمبر) — إيه الجديد
+- **تثبيت أوتوماتيك أوفلاين**: `preseed` بقى بيقفل الواي فاي (`netcfg/enable false`) وبيمنع أي محمّل شبكة أو مرايا apt، والنسختين (installer + binary) متطابقتين. سطور الـ serial (`console=ttyS0,115200`) موجودة في `--bootappend-install`.
+- **هوية الإقلاع**: Plymouth ثيم `hook` (`.config/plymouthd.conf` + إعادة بناء initramfs) + ثيم GRUB للنسخة المثبتة كمان (`/boot/grub/themes/hook` + `/etc/default/grub.d/90-hook.cfg`).
+- **ثيمات Hook**: `Hook` + `Hook-Dark` في `/usr/share/themes` (GTK2/GTK3 + Openbox)، خط Noto Sans Arabic، أيقونات elementary، التبديل بأمر `hook-theme light|dark|toggle` (بيعيد تشغيل الشريط وسطح المكتب).
+- **ودجتس سطح المكتب**: `hook-desktop` (QML بـ `QT_QUICK_BACKEND=software` من غير كارت شاشة) — ساعة كبيرة + تاريخ ميلادي وهجري + طقس القاهرة (Open-Meteo) + حالة الجهاز (معالج/رام/بطارية/شبكة/صوت) بألوان Hook ووضع غامق. الخلفية بتترسم جوه الودجت وبقى فيه تعطيل لـ pcmanfm desktop عشان مفيش أيقونات تكسر الشكل.
+- **الشريط (Panel)**: تحت 48px — قائمة Hook، اختصارات (المتصفح، الملفات، الطرفية، Hook Admin، الإعدادات)، التاسكات، صينية النظام (واي فاي/بلوتوث/صوت/بطارية)، الساعة.
+- **مركز الإعدادات `hook-settings`**: أقسام (المظهر، الشاشة والإضاءة، الصوت، الشبكة والبلوتوث، اللغة، التاتش والكيبورد، الطاقة والقفل، النظام والتحديث). بيتحكم فعليًا في الإضاءة (`brightnessctl`/`xrandr`)، الصوت (`wpctl`/PipeWire)، الكتم، الثيم، اللغة (`hook-lang ar|en`)، الواي فاي (`nm-connection-editor`)، البلوتوث (تشغيل/إيقاف + `blueman-manager`)، التاتش باد، قفل الشاشة، التحديث والنسخ الاحتياطي.
+- **الواي فاي والبلوتوث**: `nm-tray` في الصينية + `bluez` + `blueman`. تم شيل البلوتوث من قائمة الحذف في `0200-hook-trim` وتفعيل `bluetooth.service`.
+- **التاتش**: تفعيل النقر باللمس (`Tapping`) والسحب، إعدادات `hook-touch` (نقر باللمس + التمرير الطبيعي) من الإعدادات، وكيبورد على الشاشة `onboard` بيظهر تلقائيًا لو فيه شاشة تاتش (أو من الإعدادات).
+- **قفل الشاشة**: `dm-tool lock` (شاشة قفل LightDM بثيم Hook) بعد 10 دقايق خمول عن طريق `xss-lock` + `hook-idle`، وبديل `i3lock`.
+- **المتصفح**: `hook-browser` = Firefox ESR بسياسات `/etc/firefox-esr/policies.json` (الصفحة الرئيسية = المتجر، بدون تتبع/توصيات، روابط محفوظة لـ Hook) + عربي `firefox-esr-l10n-ar` + `xdg-utils` + `mimeapps.list`.
+- **Hook Admin** (`/opt/hook/admin/index.html` بيفتح في وضع التطبيق): دخول بنفس حساب الموقع، مؤشرات (جديد/مستني الشحن/مؤكد/خرج للتوصيل/القيمة/المتبقي)، تبويبات للحالات، بحث سريع، كارت لكل طلب (عميل/شحن/أصناف/حساب) مع تغيير الحالة، تأكيد بضغطة، طباعة فاتورة وبوليصة شحن، **صوت للطلب الجديد + بانر "افتح الطلب" + إشعار سطح مكتب**، حفظ آخر الطلبات للعمل أوفلاين، وطابور تعديلات بيتبعت لوحده أول ما النت يرجع (كل 8 ثواني polling).
+- **البحث السريع**: `Super+Space` بيفتح `lxqt-runner`، و`Ctrl+K` جوه Hook Admin. اختصارات: `Ctrl+Alt+L` قفل، `B` المتصفح، `A` الإدارة، `S` الإعدادات، `T` الطرفية، `E` الملفات.
+- **الاختصارات/المتطلبات**: `lxqt-globalkeys` + `qml-qt6` + وحدات `qml6-module-*` + `plymouth` + `bluez`/`blueman` + `brightnessctl` + `xss-lock`/`i3lock` + `onboard` + `xdg-utils` + `desktop-file-utils` + `firefox-esr-l10n-ar` مضافة في `hook-core.list.chroot`.
+
+ملفات جديدة مهمة: `usr/local/bin/{hook-desktop,hook-sysinfo,hook-settings,hook-theme,hook-lock,hook-browser,hook-action,hook-lang,hook-touch,hook-touch-keyboard}`، `usr/share/hook-os/{desktop,settings,themes}`، `opt/hook/admin/index.html`، `etc/xdg/autostart/hook-*.desktop`.

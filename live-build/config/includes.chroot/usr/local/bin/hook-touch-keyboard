@@ -1,0 +1,17 @@
+#!/bin/sh
+# Hook OS - كيبورد على الشاشة للأجهزة اللي فيها شاشة تاتش (Onboard)
+# بيشتغل تلقائيًا لو لقينا شاشة تاتش، أو يدويًا: HOOK_FORCE_ONBOARD=1 hook-touch-keyboard
+[ -n "$DISPLAY" ] || exit 0
+command -v onboard >/dev/null 2>&1 || exit 0
+
+RUN=0
+if [ "${HOOK_FORCE_ONBOARD:-0}" = "1" ]; then
+    RUN=1
+elif grep -qiE 'touch ?screen|touchpanel|touch panel' /proc/bus/input/devices 2>/dev/null; then
+    RUN=1
+fi
+[ "$RUN" = "1" ] || exit 0
+
+# نستنى ثواني لحد ما سطح المكتب يجهز
+sleep 3
+exec onboard

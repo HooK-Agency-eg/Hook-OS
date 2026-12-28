@@ -1,0 +1,42 @@
+#!/bin/sh
+# Hook OS - تغيير لغة النظام والبرامج (عربي / إنجليزي)
+# الاستخدام: hook-lang ar | en
+# اللغة بتتطبق بالكامل (LXQt + فايرفوكس + البرامج) بعد تسجيل الخروج والدخول تاني.
+set -e
+
+L="$1"
+case "$L" in
+    ar) LOC="ar_EG.UTF-8"; LNG="ar:en"; MSG="اللغة اتغيّرت للعربي. سجّل خروج وادخل تاني عشان كل البرامج تظهر بالعربي." ;;
+    en) LOC="en_US.UTF-8"; LNG="en";    MSG="Language changed to English. Log out and log back in to apply it everywhere." ;;
+    *) echo "usage: hook-lang ar|en" >&2; exit 2 ;;
+esac
+
+mkdir -p "$HOME/.config/hook-os" "$HOME/.config/lxqt"
+printf '%s\n' "$L" > "$HOME/.config/hook-os/language"
+
+CONF="$HOME/.config/lxqt/session.conf"
+if [ ! -f "$CONF" ]; then
+    printf '[General]\n\n[Environment]\n' > "$CONF"
+fi
+if grep -q '^\[Environment\]' "$CONF"; then
+    awk -v loc="$LOC" -v lng="$LNG" '
+        BEGIN { inenv = 0 }
+        /^\[/ { inenv = ($0 == "[Environment]") }
+        inenv && /^LANG=/ { next }
+        inenv && /^LANGUAGE=/ { next }
+        { print }
+        /^\[Environment\]/ { print "LANG=" loc; print "LANGUAGE=" lng }
+    ' "$CONF" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+else
+    printf '\n[Environment]\nLANG=%s\nLANGUAGE=%s\n' "$LOC" "$LNG" >> "$CONF"
+fi
+
+# نطبّق على البرامج اللي هتشتغل من D-Bus من غير تسجيل خروج (أفضل مجهود)
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    LANG="$LOC" LANGUAGE="$LNG" dbus-update-activation-environment LANG LANGUAGE >/dev/null 2>&1 || true
+fi
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i preferences-desktop-locale "Hook OS" "$MSG" 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,54 @@
+# Hook OS — Openbox theme: كريمي/برتقالي زي موقع هوك
+# orange #fe502d | header #ff512e | cream #fffdef | ink #1d1d1b
+
+border.width: 1
+padding.width: 6
+padding.height: 3
+window.client.padding.width: 0
+window.client.padding.height: 0
+menu.overlap: 0
+
+window.active.border.color: #fe502d
+window.inactive.border.color: #e6e2d0
+
+window.active.title.bg: flat solid
+window.active.title.bg.color: #ff512e
+window.active.label.text.color: #fffdef
+
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #fffdef
+window.inactive.label.text.color: #8d8d86
+
+window.active.button.unpressed.image.color: #fffdef
+window.active.button.pressed.image.color: #1d1d1b
+window.active.button.hover.image.color: #1d1d1b
+window.inactive.button.unpressed.image.color: #8d8d86
+window.inactive.button.hover.image.color: #1d1d1b
+
+window.active.handle.bg: flat solid
+window.active.handle.bg.color: #ff512e
+window.active.grip.bg: flat solid
+window.active.grip.bg.color: #fe502d
+window.inactive.handle.bg: flat solid
+window.inactive.handle.bg.color: #fffdef
+window.inactive.grip.bg: flat solid
+window.inactive.grip.bg.color: #fffdef
+
+menu.title.bg: flat solid
+menu.title.bg.color: #ff512e
+menu.title.text.color: #fffdef
+menu.items.bg: flat solid
+menu.items.bg.color: #fffdef
+menu.items.text.color: #1d1d1b
+menu.items.disabled.text.color: #9a9a92
+menu.items.active.bg: flat solid
+menu.items.active.bg.color: #fe502d
+menu.items.active.text.color: #fffdef
+
+osd.bg: flat solid
+osd.bg.color: #1d1d1b
+osd.label.text.color: #fffdef
+osd.hilight.bg: solid
+osd.hilight.bg.color: #fe502d
+osd.unhilight.bg: solid
+osd.unhilight.bg.color: #55554f

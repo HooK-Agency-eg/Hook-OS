@@ -1,0 +1,75 @@
+/* Hook OS — GTK3 dark theme زي دارك مود الموقع */
+@define-color hook_o #fe502d;
+@define-color hook_h #ff512e;
+@define-color hook_g #005550;
+@define-color hook_c #fffdef;
+@define-color hook_cd #0a3f3b;
+@define-color hook_k #1d1d1b;
+
+* { outline-color: @hook_o; }
+
+window, dialog, .background {
+  background-color: @hook_g;
+  color: @hook_c;
+}
+
+headerbar, .titlebar {
+  background-color: @hook_h;
+}
+headerbar .title, .titlebar .title {
+  color: @hook_c;
+}
+
+button {
+  background-color: @hook_o;
+  color: @hook_c;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-weight: 600;
+}
+button:hover { background-color: shade(@hook_o, 1.12); }
+button:active, button:checked { background-color: @hook_c; color: @hook_g; }
+button:disabled { background-color: #0a3f3b; color: #7ea5a0; }
+button:link, button:visited { background-color: transparent; color: @hook_o; }
+
+entry, spinbutton, textview text {
+  background-color: @hook_cd;
+  color: @hook_c;
+  border: 1px solid #fffdef45;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+entry:focus, spinbutton:focus { border-color: @hook_o; }
+
+menu, .menu, popover.background {
+  background-color: @hook_cd;
+  color: @hook_c;
+}
+menuitem:hover, .menuitem:hover {
+  background-color: @hook_o;
+  color: @hook_c;
+}
+
+tooltip {
+  background-color: @hook_c;
+  color: @hook_k;
+}
+
+selection { background-color: @hook_o; color: @hook_c; }
+
+scrollbar { background-color: transparent; }
+scrollbar slider {
+  background-color: @hook_o;
+  border-radius: 4px;
+  min-width: 8px;
+  min-height: 8px;
+}
+
+separator {
+  background-color: rgba(255, 253, 239, 0.16);
+  min-width: 1px;
+  min-height: 1px;
+}
+
+checkbutton check, radiobutton radio { color: @hook_o; }

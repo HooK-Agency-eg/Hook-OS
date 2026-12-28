@@ -1,0 +1,48 @@
+#!/bin/sh
+# Hook OS - إعدادات التاتش باد (بتشتغل بصلاحية root عن طريق pkexec)
+# الاستخدام: hook-touch tap on|off | hook-touch natural on|off
+# بيكتب الإعدادات في /etc/X11/xorg.conf.d/30-hook-touchpad.conf (بتتطبق بعد تسجيل الخروج والدخول)
+set -e
+
+STATE=/etc/hook-os
+FILE=/etc/X11/xorg.conf.d/30-hook-touchpad.conf
+mkdir -p "$STATE" /etc/X11/xorg.conf.d
+
+KEY="$1"
+VAL="$2"
+case "$KEY" in
+    tap)     STATE_FILE="$STATE/touch-tap" ;;
+    natural) STATE_FILE="$STATE/touch-natural" ;;
+    *) echo "usage: hook-touch tap|natural on|off" >&2; exit 2 ;;
+esac
+case "$VAL" in
+    on|off) ;;
+    *) echo "usage: hook-touch tap|natural on|off" >&2; exit 2 ;;
+esac
+
+printf '%s\n' "$VAL" > "$STATE_FILE"
+
+TAP="$(cat "$STATE/touch-tap" 2>/dev/null || echo on)"
+NAT="$(cat "$STATE/touch-natural" 2>/dev/null || echo off)"
+[ "$TAP" = "on" ] && TAPV=true || TAPV=false
+[ "$NAT" = "on" ] && NATV=true || NATV=false
+
+cat > "$FILE" <<EOF
+Section "InputClass"
+    Identifier "hook touchpad"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "$TAPV"
+    Option "TappingDrag" "true"
+    Option "NaturalScrolling" "$NATV"
+EndSection
+
+Section "InputClass"
+    Identifier "hook touchscreen"
+    MatchIsTouchscreen "on"
+    Driver "libinput"
+EndSection
+EOF
+
+touch /var/lib/hook-touch-reload
+exit 0

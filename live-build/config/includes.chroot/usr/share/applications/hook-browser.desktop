@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hook Browser
+Name[ar]=متصفح Hook
+Comment=Hook OS web browser - متصفح Hook OS
+Exec=/usr/local/bin/hook-browser %u
+Icon=applications-internet
+Terminal=false
+StartupWMClass=firefox-esr
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;

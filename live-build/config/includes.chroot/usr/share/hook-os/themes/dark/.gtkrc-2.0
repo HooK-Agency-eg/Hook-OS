@@ -1,0 +1,4 @@
+# Hook OS - GTK2 (dark)
+gtk-theme-name = "Hook-Dark"
+gtk-icon-theme-name = "elementary"
+gtk-font-name = "Noto Sans Arabic 11"

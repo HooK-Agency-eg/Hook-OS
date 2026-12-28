@@ -1,0 +1,16 @@
+#!/bin/sh
+# Hook OS - سطح المكتب: ودجتس (ساعة كبيرة + تاريخ + طقس + حالة الجهاز) فوق الخلفية
+# بيشتغل بـ Qt6 QML (محرك الرسم البرمجي - من غير كارت شاشة)
+RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
+INFO="$RUNTIME/hook-sysinfo.json"
+THEME="$(cat "$HOME/.config/hook-os/theme" 2>/dev/null || echo light)"
+LANG_CODE="$(cat "$HOME/.config/hook-os/language" 2>/dev/null || echo ar)"
+
+# نوقف أي نسخة قديمة من جامع المعلومات
+pkill -f 'hook-sysinfo' 2>/dev/null || true
+/usr/local/bin/hook-sysinfo "$INFO" >/dev/null 2>&1 &
+
+export QT_QUICK_BACKEND=software
+export QT_QPA_PLATFORM=xcb
+export QT_AUTO_SCREEN_SCALE_FACTOR=0
+exec /usr/bin/qml6 /usr/share/hook-os/desktop/hook-desktop.qml "$THEME" "$INFO" "$LANG_CODE"

@@ -1,0 +1,23 @@
+desktop-color: "#FFFDEF"
+desktop-image: "background.png"
+title-text: ""
+
++ boot_menu {
+    left = 18%
+    top = 34%
+    width = 64%
+    height = 40%
+    item_color = "#3a2a20"
+    selected_item_color = "#FC502C"
+    item_height = 36
+    item_spacing = 10
+}
+
++ label {
+    top = 88%
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#FC502C"
+    text = "Hook OS  -  Catch The Attention"
+}

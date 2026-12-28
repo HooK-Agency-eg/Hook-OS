@@ -2,7 +2,7 @@
 # تحديث النظام + البرنامج من غير طرفية (بيطلب باسورد في نافذة صغيرة)
 notify-send -i system-software-update "Hook OS" "بيتحدّث دلوقتي، استنى شوية..." 2>/dev/null || true
 if pkexec /usr/local/bin/hook-update-root; then
-    notify-send -i emblem-ok "Hook OS" "التحديث خلص." 2>/dev/null || true
+    notify-send -i emblem-default "Hook OS" "التحديث خلص." 2>/dev/null || true
 else
     notify-send -i dialog-error "Hook OS" "التحديث ما كمّلش. جرّب تاني." 2>/dev/null || true
 fi

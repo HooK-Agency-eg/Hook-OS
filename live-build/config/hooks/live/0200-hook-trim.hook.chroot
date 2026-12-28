@@ -4,7 +4,7 @@ echo "== Hook OS: تصفية =="
 
 # باكدجات مش محتاجينها (لو اتثبتت كتبعية)
 apt-get -y --purge autoremove >/dev/null 2>&1 || true
-for p in bluetooth bluez bluez-firmware cups-browsed avahi-daemon \
+for p in cups-browsed avahi-daemon \
          ModemManager speech-dispatcher orca rsyslog gnome-software flatpak snapd \
          libreoffice-core libreoffice-common thunderbird vlc gimp gcc g++ make dpkg-dev git; do
     dpkg -l "$p" >/dev/null 2>&1 && apt-get -y --purge remove "$p" >/dev/null 2>&1 || true
