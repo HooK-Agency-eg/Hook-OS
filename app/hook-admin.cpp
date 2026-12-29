@@ -1117,13 +1117,20 @@ QCheckBox { color: #1d1d1b; }
         for (const QString &kl : kLabels) {
             auto *f = new QFrame;
             f->setObjectName("kpi");
+            // نخلي الكروت تقدر تضيق بالتساوي عشان الصف ما يدفعش المحتوى بره الشاشة في وضع RTL
+            f->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            f->setMinimumWidth(0);
             auto *fl = new QVBoxLayout(f);
             fl->setContentsMargins(14, 10, 14, 10);
             fl->setSpacing(2);
             auto *l = new QLabel(kl);
             l->setObjectName("kpiLabel");
+            l->setWordWrap(true);
+            l->setMinimumWidth(0);
             auto *v = new QLabel("0");
             v->setObjectName("kpiValue");
+            v->setWordWrap(true);
+            v->setMinimumWidth(0);
             fl->addWidget(l);
             fl->addWidget(v);
             kpiRow->addWidget(f, 1);
@@ -1131,9 +1138,7 @@ QCheckBox { color: #1d1d1b; }
         }
         cv->addLayout(kpiRow);
 
-        // التابات + البحث
-        auto *tools = new QHBoxLayout;
-        tools->setSpacing(8);
+        // التابات في صف لوحدها (عشان ما تدفعش المحتوى بره الشاشة)
         auto *tabsRow = new QHBoxLayout;
         tabsRow->setSpacing(6);
         tabGroup = new QButtonGroup(this);
@@ -1152,17 +1157,24 @@ QCheckBox { color: #1d1d1b; }
                 paintList();
             });
         }
-        tools->addLayout(tabsRow);
-        tools->addStretch(1);
+        tabsRow->addStretch(1);
+        cv->addLayout(tabsRow);
+
+        // البحث + عدد المعروض في صف تحته
+        auto *tools = new QHBoxLayout;
+        tools->setSpacing(8);
         search = new QLineEdit;
         search->setPlaceholderText(QStringLiteral("بحث سريع: اسم، موبايل، رقم فاتورة، منتج... (Ctrl+K)"));
-        search->setMinimumWidth(330);
+        search->setMinimumWidth(220);
+        search->setMaximumWidth(620);
+        search->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         search->setClearButtonEnabled(true);
         connect(search, &QLineEdit::textChanged, this, [this](const QString &) { paintList(); });
-        tools->addWidget(search);
+        tools->addWidget(search, 1);
         countLbl = new QLabel;
         countLbl->setObjectName("queueInfo");
         tools->addWidget(countLbl);
+        tools->addStretch(1);
         cv->addLayout(tools);
 
         // رسالة التوست
