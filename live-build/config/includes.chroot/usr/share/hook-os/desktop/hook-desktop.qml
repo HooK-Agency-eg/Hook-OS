@@ -29,8 +29,9 @@ Window {
     readonly property color orangeSoft: "#ff7a55"
     readonly property color ink: dark ? "#fffdef" : "#1d1d1b"
     readonly property color subInk: dark ? "#cfe6df" : "#6b6455"
-    readonly property color cardBg: dark ? Qt.rgba(0.027, 0.184, 0.176, 0.88) : Qt.rgba(1.0, 0.992, 0.937, 0.86)
-    readonly property color cardLine: dark ? Qt.rgba(1.0, 0.992, 0.937, 0.14) : Qt.rgba(0.996, 0.314, 0.176, 0.22)
+    // كروت معتمة (مش شفافة) عشان لوجو الخلفية ما يبانش من وراها
+    readonly property color cardBg: dark ? "#0c3a36" : "#fffdf4"
+    readonly property color cardLine: dark ? Qt.rgba(1.0, 0.992, 0.937, 0.18) : Qt.rgba(0.996, 0.314, 0.176, 0.26)
     readonly property color trackBg: dark ? Qt.rgba(1.0, 0.992, 0.937, 0.16) : Qt.rgba(0.114, 0.114, 0.106, 0.10)
     readonly property string fontFam: "Noto Sans Arabic"
 

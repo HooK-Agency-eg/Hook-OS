@@ -40,6 +40,10 @@ printf '%s\n' "$MODE" > "$STATE"
 
 # نعيد تحميل الشريط (lxqt-session بيرجّعه لوحده) وسطح المكتب (بنرجّعه إحنا)
 pkill -x lxqt-panel 2>/dev/null || true
+# بعد ما نوقف الشريط لازم نشغّله بإيدينا بلون الثيم الجديد
+if [ -n "$DISPLAY" ]; then
+    ( sleep 1; setsid lxqt-panel >/dev/null 2>&1 & ) >/dev/null 2>&1 &
+fi
 pkill -f 'hook-desktop.qml' 2>/dev/null || true
 if [ -n "$DISPLAY" ] && [ -x /usr/local/bin/hook-desktop ]; then
     ( sleep 1; setsid /usr/local/bin/hook-desktop >/dev/null 2>&1 & ) &

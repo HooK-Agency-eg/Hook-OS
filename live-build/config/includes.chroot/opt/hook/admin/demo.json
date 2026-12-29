@@ -1,0 +1,150 @@
+{
+ "orders": [
+  {
+   "id": "ORD-2026-1042",
+   "user": "menna.tarek@example.com",
+   "status": "new",
+   "total": 1290,
+   "at": "2026-12-29T10:42:00+02:00",
+   "items": [
+    {
+     "name": "تيشيرت أوفرسايز قطن مصري",
+     "sku": "HK-TS-042",
+     "q": 2,
+     "price": 450,
+     "color": "أسود",
+     "size": "L"
+    },
+    {
+     "name": "كاب Hook برتقالي",
+     "sku": "HK-CAP-07",
+     "q": 1,
+     "price": 390,
+     "color": "برتقالي"
+    }
+   ],
+   "extra": {
+    "inv": "1042",
+    "paid": 0,
+    "subtotal": 1290,
+    "pay": "cod",
+    "ship": {
+     "name": "منة طارق",
+     "phone": "01012345678",
+     "region": "cairo",
+     "regionName": "القاهرة",
+     "area": "مدينة نصر",
+     "address": "شارع عباس العقاد، عمارة 12",
+     "fee": 0,
+     "notes": "يا ريت تتصل قبل التوصيل"
+    }
+   }
+  },
+  {
+   "id": "ORD-2026-1041",
+   "user": "ahmed.samir@example.com",
+   "status": "post",
+   "total": 540,
+   "at": "2026-12-29T10:15:00+02:00",
+   "items": [
+    {
+     "name": "هودي Hook شتوي",
+     "sku": "HK-HD-011",
+     "q": 1,
+     "price": 540,
+     "color": "كريمي",
+     "size": "XL"
+    }
+   ],
+   "extra": {
+    "inv": "1041",
+    "paid": 100,
+    "subtotal": 540,
+    "pay": "wallet",
+    "ship": {
+     "name": "أحمد سمير",
+     "phone": "01198765432",
+     "region": "post",
+     "post": "branch",
+     "area": "الإسكندرية",
+     "address": "مكتب بريد سيدي جابر",
+     "fee": 65,
+     "notes": ""
+    }
+   }
+  },
+  {
+   "id": "ORD-2026-1040",
+   "user": "sara.ali@example.com",
+   "status": "out",
+   "total": 2100,
+   "at": "2026-12-28T21:05:00+02:00",
+   "items": [
+    {
+     "name": "جاكيت Hook ليمتد إيديشن",
+     "sku": "HK-JK-003",
+     "q": 1,
+     "price": 1750,
+     "color": "أخضر غامق",
+     "size": "M"
+    },
+    {
+     "name": "تيشيرت أوفرسايز قطن مصري",
+     "sku": "HK-TS-042",
+     "q": 1,
+     "price": 350,
+     "color": "كريمي",
+     "size": "M"
+    }
+   ],
+   "extra": {
+    "inv": "1040",
+    "paid": 2100,
+    "subtotal": 2100,
+    "pay": "instapay",
+    "ship": {
+     "name": "سارة علي",
+     "phone": "01234567890",
+     "region": "giza",
+     "regionName": "الجيزة",
+     "area": "الدقي",
+     "address": "شارع التحرير، برج النيل، الدور 4",
+     "fee": 50,
+     "notes": ""
+    }
+   }
+  },
+  {
+   "id": "ORD-2026-1039",
+   "user": "omar@example.com",
+   "status": "done",
+   "total": 380,
+   "at": "2026-12-28T15:30:00+02:00",
+   "items": [
+    {
+     "name": "كاب Hook برتقالي",
+     "sku": "HK-CAP-07",
+     "q": 1,
+     "price": 380,
+     "color": "برتقالي"
+    }
+   ],
+   "extra": {
+    "inv": "1039",
+    "paid": 380,
+    "subtotal": 380,
+    "pay": "cod",
+    "ship": {
+     "name": "عمر حسن",
+     "phone": "01000000000",
+     "region": "cairo",
+     "regionName": "القاهرة",
+     "area": "المعادي",
+     "address": "شارع 9",
+     "fee": 0,
+     "notes": ""
+    }
+   }
+  }
+ ]
+}

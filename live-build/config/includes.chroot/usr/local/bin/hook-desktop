@@ -10,7 +10,16 @@ LANG_CODE="$(cat "$HOME/.config/hook-os/language" 2>/dev/null || echo ar)"
 pkill -f 'hook-sysinfo' 2>/dev/null || true
 /usr/local/bin/hook-sysinfo "$INFO" >/dev/null 2>&1 &
 
+# حارس الشريط السفلي: لو lxqt-panel ما اشتغلش مع الجلسة لأي سبب، نشغّله بنفسنا
+(
+    sleep 5
+    if ! pgrep -x lxqt-panel >/dev/null 2>&1; then
+        setsid lxqt-panel >/dev/null 2>&1 &
+    fi
+) >/dev/null 2>&1 &
+
 export QT_QUICK_BACKEND=software
+export QML_XHR_ALLOW_FILE_READ=1
 export QT_QPA_PLATFORM=xcb
 export QT_AUTO_SCREEN_SCALE_FACTOR=0
 exec /usr/bin/qml6 /usr/share/hook-os/desktop/hook-desktop.qml "$THEME" "$INFO" "$LANG_CODE"

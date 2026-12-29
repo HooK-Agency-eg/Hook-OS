@@ -1,0 +1,98 @@
+#!/bin/sh
+# Hook OS - تشخيص الجلسة الحية بعد الدخول التلقائي (بيشتغل مع سيريال QEMU في اختبارات CI)
+# بيطبع حالة الجلسة على /dev/ttyS0 وياخد صور للإعدادات و Hook Admin ويرسلهم base64 على السيريال.
+# على الجهاز المثبت العادي (من غير console=ttyS0) بيخرج فورًا من غير أي تأثير.
+TTY=/dev/ttyS0
+[ -c "$TTY" ] || exit 0
+# يشتغل بس لو إحنا جوه جهاز افتراضي (QEMU/KVM/... في CI) أو فيه console=ttyS0 في الأمر
+# على الجهاز الحقيقي بيخرج فورًا من غير أي تأثير
+grep -q 'console=ttyS0' /proc/cmdline 2>/dev/null && IS_VM=1 || IS_VM=0
+if [ "$IS_VM" != 1 ]; then
+    cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/bios_vendor 2>/dev/null \
+        | grep -qiE 'qemu|kvm|bochs|virtualbox|vmware|innotek|xen' && IS_VM=1
+fi
+[ "$IS_VM" = 1 ] || exit 0
+
+U=$(id -u hook 2>/dev/null || echo 1000)
+RT="/run/user/$U"
+say() { printf '%s\n' "$*" > "$TTY" 2>/dev/null || true; }
+asuser() {
+    runuser -u hook -- env HOME=/home/hook DISPLAY=:0 XDG_RUNTIME_DIR="$RT" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$RT/bus" LANG=ar_EG.UTF-8 "$@" >/dev/null 2>&1
+}
+
+say "HOOK-DIAG-BEGIN"
+# نستنى لحد ما جلسة سطح المكتب تشتغل
+i=0
+while [ "$i" -lt 60 ]; do
+    pgrep -u hook -f 'hook-desktop.qml' >/dev/null 2>&1 && break
+    sleep 2
+    i=$((i + 1))
+done
+sleep "${HOOK_DIAG_DELAY:-18}"
+
+say "uptime=$(cut -d. -f1 /proc/uptime 2>/dev/null)"
+say "panel_pid=$(pgrep -x lxqt-panel | tr '\n' ' ')"
+say "session_pid=$(pgrep -x lxqt-session | tr '\n' ' ')"
+say "openbox_pid=$(pgrep -x openbox | tr '\n' ' ')"
+say "desktop_pid=$(pgrep -u hook -f 'hook-desktop.qml' | tr '\n' ' ')"
+say "sysinfo_pid=$(pgrep -u hook -f 'hook-sysinfo' | tr '\n' ' ')"
+say "procs=$(pgrep -a -u hook | cut -c1-90 | tr '\n' '|')"
+say "autostart=$(ls /etc/xdg/autostart 2>/dev/null | tr '\n' ' ')"
+for f in /home/hook/.xsession-errors /home/hook/.config/hook-os/theme /home/hook/.config/hook-os/language /run/user/"$U"/hook-sysinfo.json /home/hook/.config/lxqt/panel.conf; do
+    if [ -f "$f" ]; then
+        say "file[$f]=$(head -c 700 "$f" 2>/dev/null | tr '\n\r\t' '~  ' | tr -cd '\11\12\15\40-\176')"
+    else
+        say "file[$f]=MISSING"
+    fi
+done
+say "panelconf_plugins=$(grep -h '^plugins=' /home/hook/.config/lxqt/panel.conf /etc/skel/.config/lxqt/panel.conf 2>/dev/null | tr '\n' ' ')"
+say "HOOK-DIAG-END"
+
+emit_png() {
+    [ -s "$2" ] || { say "HOOK-SHOT-MISSING $1"; return; }
+    say "HOOK-SHOT-BEGIN $1"
+    base64 -w 76 "$2" 2>/dev/null | while IFS= read -r l; do say "$l"; done
+    say "HOOK-SHOT-END $1"
+}
+
+# 1) سطح المكتب بعد ما الودجتس تحمّل بياناتها
+asuser scrot -o /tmp/hook-diag-desktop.png
+sleep 1
+emit_png desktop /tmp/hook-diag-desktop.png
+
+# 2) مركز الإعدادات
+asuser /usr/local/bin/hook-settings &
+sleep 8
+asuser scrot -o /tmp/hook-diag-settings.png
+sleep 1
+emit_png settings /tmp/hook-diag-settings.png
+pkill -u hook -f 'hook-settings.qml' 2>/dev/null || true
+sleep 2
+
+# 3) Hook Admin (شاشة الدخول على الأقل = البرنامج اشتغل)
+asuser /usr/local/bin/hook-admin &
+sleep 7
+asuser scrot -o /tmp/hook-diag-admin.png
+sleep 1
+emit_png admin /tmp/hook-diag-admin.png
+pkill -u hook -x hook-admin 2>/dev/null || true
+sleep 1
+
+# 4) Hook Admin في الوضع التجريبي (بيانات محفوظة) للتأكد إن قائمة الطلبات وطباعة الفاتورة/البوليصة شغالة
+rm -rf /tmp/hook-diag-pdf
+asuser env HOOK_ADMIN_DEMO=1 HOOK_ADMIN_DEMO_PRINT=/tmp/hook-diag-pdf /usr/local/bin/hook-admin &
+sleep 9
+asuser scrot -o /tmp/hook-diag-admin-demo.png
+sleep 1
+emit_png admin-demo /tmp/hook-diag-admin-demo.png
+for f in /tmp/hook-diag-pdf/*.pdf; do
+    [ -s "$f" ] || continue
+    say "HOOK-DEMO-PDF $f $(wc -c < "$f" 2>/dev/null) bytes $(head -c 5 "$f" 2>/dev/null | tr -cd 'A-Za-z0-9')"
+done
+say "admin_demo_proc=$(pgrep -a -x hook-admin | tr '\n' ' ')"
+pkill -u hook -x hook-admin 2>/dev/null || true
+sleep 1
+
+say "HOOK-DIAG-DONE"
+exit 0

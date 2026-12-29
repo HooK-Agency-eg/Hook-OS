@@ -74,7 +74,6 @@ case "$ACT" in
         setsid pkexec /usr/local/bin/hook-touch "$_kind" "$_val" >/dev/null 2>&1 & ;;
 
     keyboard)
-        setsid /usr/local/bin/hook-touch-keyboard >/dev/null 2>&1 &
         setsid env HOOK_FORCE_ONBOARD=1 /usr/local/bin/hook-touch-keyboard >/dev/null 2>&1 & ;;
 
     keyboard/hide)

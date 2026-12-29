@@ -120,6 +120,8 @@ systemctl enable hook-snapshot.timer >/dev/null 2>&1 || true
 systemctl enable hook-backup.timer >/dev/null 2>&1 || true
 systemctl --global enable pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.service wireplumber.service >/dev/null 2>&1 || true
 systemctl enable hook-boot-report.service >/dev/null 2>&1 || true
+systemctl enable hook-diag.service >/dev/null 2>&1 || true
+chmod 0755 /usr/local/bin/hook-diag /usr/local/bin/hook-desktop /usr/local/bin/hook-settings /usr/local/bin/hook-theme /usr/local/bin/hook-action 2>/dev/null || true
 
 # --- أيقونة النظام في hicolor (اسم hook-os) ---
 if [ -f /usr/share/hook-os/logo.png ]; then

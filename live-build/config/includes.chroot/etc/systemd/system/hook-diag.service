@@ -1,0 +1,12 @@
+[Unit]
+Description=Hook OS live session diagnostics (serial/CI only)
+After=graphical.target lightdm.service
+Wants=lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hook-diag
+TimeoutStartSec=300
+
+[Install]
+WantedBy=graphical.target

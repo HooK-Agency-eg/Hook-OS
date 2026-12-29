@@ -27,10 +27,22 @@ jobs:
             live-build debootstrap xorriso squashfs-tools dosfstools mtools \
             isolinux syslinux-common syslinux-efi grub-pc-bin grub-efi-amd64-bin \
             gdisk qemu-system-x86 socat imagemagick fdisk rsync procps \
-            ca-certificates git
+            ca-certificates git g++ pkg-config qt6-base-dev qt6-base-dev-tools python3
           cat /usr/share/live/build/VERSION
 
       - uses: actions/checkout@v4
+
+      - name: Build native Hook Admin (Qt 6 Widgets)
+        run: |
+          g++ --version | head -1
+          pkg-config --modversion Qt6Widgets Qt6Network
+          g++ -O2 -std=c++17 -fPIC -Wall -Wextra -Wno-unused-parameter \
+            $(pkg-config --cflags Qt6Widgets Qt6Network) \
+            app/hook-admin.cpp -o app/hook-admin \
+            $(pkg-config --libs Qt6Widgets Qt6Network)
+          file app/hook-admin
+          ls -la app/hook-admin
+          if ldd app/hook-admin | grep -q "not found"; then ldd app/hook-admin; exit 1; fi
 
       - name: Drop in the admin app (if present)
         run: |
@@ -108,6 +120,12 @@ jobs:
           echo "screendump $Q/desktop.ppm" | socat - "UNIX-CONNECT:$Q/qmon" >/dev/null 2>&1 || true
           sleep 3
 
+          # Hook OS: wait for live diagnostics (desktop / settings / Hook Admin screenshots) on the serial port
+          for i in $(seq 1 40); do
+            if grep -q 'HOOK-DIAG-DONE' "$Q/serial.log" 2>/dev/null; then echo "diag done"; break; fi
+            sleep 5
+          done
+
           if [ -f "$Q/menu.ppm" ]; then
             convert "$Q/menu.ppm" screenshot-menu.png 2>/dev/null || magick "$Q/menu.ppm" screenshot-menu.png 2>/dev/null || true
           fi
@@ -128,6 +146,44 @@ jobs:
             echo "::error::Hook OS live session didn't produce HOOK-OS-REPORT (boot may have failed)"
             exit 1
           fi
+
+      - name: Extract live session screenshots (from serial diagnostics)
+        if: always()
+        run: |
+          python3 - <<'PYEOF'
+          import os, re, base64
+          os.makedirs("live-shots", exist_ok=True)
+          raw = open("serial.log", "rb").read().decode("utf-8", "replace") if os.path.exists("serial.log") else ""
+          clean = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", raw)
+          clean = re.sub(r"\x1b\][^\x07]*\x07", "", clean).replace("\r", "")
+          for name in ("desktop", "settings", "admin", "admin-demo"):
+              m = re.search(r"HOOK-SHOT-BEGIN " + name + r"\n(.*?)HOOK-SHOT-END " + name, clean, re.S)
+              if not m:
+                  print("missing shot", name)
+                  continue
+              b64 = "".join(re.findall(r"^[A-Za-z0-9+/=]+$", m.group(1), re.M))
+              try:
+                  data = base64.b64decode(b64, validate=False)
+              except Exception as e:
+                  print("decode fail", name, e)
+                  continue
+              if not data.startswith(b"\x89PNG"):
+                  print("not png", name, data[:16])
+                  continue
+              open("live-shots/" + name + ".png", "wb").write(data)
+              print("shot", name, len(data))
+          print("--- diag ---")
+          m = re.search(r"HOOK-DIAG-BEGIN\n(.*?)HOOK-DIAG-END", clean, re.S)
+          if m:
+              for line in m.group(1).splitlines():
+                  if re.match(r"^[A-Za-z_][A-Za-z0-9_\[\]/.=-]*=", line):
+                      print(line[:420])
+          print("--- pdf check ---")
+          for line in clean.splitlines():
+              if "HOOK-DEMO-PDF" in line:
+                  print(line[:300])
+          PYEOF
+          ls -la live-shots || true
 
       - name: Write report
         if: always()
@@ -168,6 +224,7 @@ jobs:
             report.md
             serial.log
             live-build/build.log
+            live-shots/*.png
           if-no-files-found: warn
 
       - name: Publish release

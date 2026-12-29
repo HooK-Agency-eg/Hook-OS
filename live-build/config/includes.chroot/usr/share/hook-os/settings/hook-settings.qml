@@ -124,6 +124,13 @@ Window {
     ]
     property int catIndex: 0
     property var cur: cats[catIndex]
+    // أي تغيير في القسم من القائمة الجانبية أو البحث بيغيّر الصفحة المعروضة
+    onCatIndexChanged: {
+        if (catIndex >= 0 && catIndex < cats.length) {
+            root.page = cats[catIndex].id
+            flick.contentY = 0
+        }
+    }
 
     function matchCat(c, q) {
         if (q === "")
@@ -139,7 +146,10 @@ Window {
             var q = searchInput.text
             for (var i = 0; i < root.cats.length; i++) {
                 if (root.matchCat(root.cats[i], q)) {
-                    root.catIndex = i
+                    if (root.catIndex !== i)
+                        root.catIndex = i
+                    else
+                        root.page = root.cats[i].id
                     break
                 }
             }
