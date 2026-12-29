@@ -40,7 +40,6 @@ jobs:
             $(pkg-config --cflags Qt6Widgets Qt6Network) \
             app/hook-admin.cpp -o app/hook-admin \
             $(pkg-config --libs Qt6Widgets Qt6Network)
-          file app/hook-admin
           ls -la app/hook-admin
           if ldd app/hook-admin | grep -q "not found"; then ldd app/hook-admin; exit 1; fi
 
