@@ -51,6 +51,7 @@
 #include <QLocale>
 #include <QScrollBar>
 #include <QStyle>
+#include <QScreen>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QAction>
@@ -614,8 +615,14 @@ public:
     {
         setWindowTitle(QStringLiteral("Hook Admin — إدارة المتجر"));
         setWindowIcon(QIcon("/usr/share/icons/hicolor/256x256/apps/hook-os.png"));
-        resize(1320, 860);
-        setMinimumSize(1024, 680);
+        // مقاس مبدئي على قد الشاشة المتاحة (عشان النافذة ما تطلعش بره الشاشة على 1280×800)
+        QRect ag(0, 0, 1280, 800);
+        if (QScreen *scr = QGuiApplication::primaryScreen()) ag = scr->availableGeometry();
+        int winW = qBound(qMin(960, ag.width()), ag.width() - 40, 1320);
+        int winH = qBound(qMin(640, ag.height()), ag.height() - 40, 860);
+        resize(winW, winH);
+        setMinimumSize(qMin(1024, winW), qMin(680, winH));
+        move(ag.center() - QPoint(winW / 2, winH / 2));
 
         QSettings st("Hook", "HookAdmin");
         remember = true;
