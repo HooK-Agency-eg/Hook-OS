@@ -1127,7 +1127,7 @@ QCheckBox { color: #1d1d1b; }
             fl->addWidget(l);
             fl->addWidget(v);
             kpiRow->addWidget(f, 1);
-            kpis.append({l, v});
+            kpis.append(Kpi{l, v});
         }
         cv->addLayout(kpiRow);
 
